@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Мост к ядру, модели и логика экранов без самих экранов: собирается и проверяется на любой системе -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DalyWave.Core</AssemblyName>
+    <RootNamespace>DalyWave.Core</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="DalyWave.Core.Words" Static="true" />
+    <Using Include="DalyWave.Core.Flow" Static="true" />
+    <Using Include="System.Text.Json.Nodes" />
+    <InternalsVisibleTo Include="DalyWave.Core.Tests" />
+    <!-- Слова — те же файлы, что у сайта: второго перевода нет -->
+    <EmbeddedResource Include="../../ui/i18n/locales/*.json" LogicalName="locales/%(Filename)" WithCulture="false" Link="locales/%(Filename).json" />
+  </ItemGroup>
+</Project>

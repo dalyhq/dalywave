@@ -1,0 +1,53 @@
+[package]
+name = "dalywave-app"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+description = "Приложение DalyWave без экранов: вход, сеть, очередь, волна, «Где играть», учёт прослушиваний, офлайн"
+
+[lib]
+name = "dalywave_app"
+
+[dependencies]
+dalywave-audio = { path = "../audio" }
+dalywave-core = { path = "../core" }
+dalywave-downloads = { path = "../downloads" }
+dalywave-protocol = { path = "../../protocol" }
+dalywave-store = { path = "../store" }
+dalywave-sync = { path = "../sync" }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+crossbeam-channel = "0.5.17"
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+getrandom = "0.4"
+log = "0.4"
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "http2", "stream", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+
+# TLS — системный (Security.framework, SChannel): доверие из ОС; на Android — rustls со
+# своими корнями: проверяющий из ОС там требует подъёма через Java (net.rs)
+[target.'cfg(not(target_os = "android"))'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+webpki-root-certs = "1"
+
+# Загрузчик, обучение вкуса, Discord, обновления, заставка: телефонам не нужны
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+dalywave-desktop = { path = "../desktop" }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.54", features = ["net", "test-util"] }

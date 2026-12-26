@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Экран строится кодом, без XAML-файлов: поэтому типы проверяются и на Mac (dotnet build), а запускается только на Windows -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DalyWave</AssemblyName><RootNamespace>DalyWave</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <Platforms>x64</Platforms><Platform>x64</Platform><RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- CsWinRT: свои классы не отдаём обрезанной сборке без нужды -->
+    <NoWarn>$(NoWarn);CsWinRT1028;CsWinRT1030;NETSDK1198</NoWarn>
+    <UseWinUI>true</UseWinUI><WindowsPackageType>None</WindowsPackageType><EnableDefaultXamlItems>false</EnableDefaultXamlItems>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Версия одна на все сборки компьютера: из прежней оболочки -->
+    <Version Condition="'$(Version)' == ''">0.0.0</Version>
+    <!-- Настоящее приложение: папки, вход и обновления — его. Без этого сборка живёт отдельно, как rest.daly.wave.dev на Mac -->
+    <Shipped Condition="'$(Shipped)' == ''">false</Shipped>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo><IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Shipped)' == 'true'"><DefineConstants>$(DefineConstants);SHIPPED</DefineConstants></PropertyGroup>
+  <!-- На Windows среда выполнения едет вместе с приложением; на Mac только проверяются типы -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))"><SelfContained>true</SelfContained><WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained><ApplicationIcon>Assets\DalyWave.ico</ApplicationIcon></PropertyGroup>
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))"><EnableWindowsTargeting>true</EnableWindowsTargeting><SelfContained>false</SelfContained><WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" Condition="!$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.16" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Content Include="Assets/**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Шрифт — тот же, что на Mac -->
+    <Content Include="../../apple/Shared/Resources/Fonts/*.ttf" LinkBase="Assets/fonts" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Ядро: `cargo build` для пакета dalywave-ffi, выпускная сборка. Рядом с приложением — под своим именем: Windows не различает DalyWave.dll и dalywave.dll -->
+    <Content Include="$(CoreDll)" Condition="'$(CoreDll)' != ''" Link="dalywave-core.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Без своего .pri приложение не найдёт ни стилей, ни шрифтов WinUI, а publish его не берёт -->
+  <Target Name="OwnPri" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <Copy SourceFiles="$(OutDir)$(TargetName).pri" DestinationFolder="$(PublishDir)" />
+  </Target>
+</Project>

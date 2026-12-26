@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE friend_requests SET shared_at = NULL WHERE from_user = $1 OR to_user = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "86a3eb323ffe5e164909241d0d9cc46b3fd29d340375f89e774dd78085c29607"
+}

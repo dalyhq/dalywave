@@ -1,0 +1,71 @@
+[package]
+name = "dalywave-server"
+description = "Сервер DalyWave: API, вход, каталог, задачи"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "dalywave-api"
+path = "src/main.rs"
+
+[[bin]]
+name = "dalywave-worker"
+path = "src/bin/worker.rs"
+
+[dependencies]
+dalywave-protocol.workspace = true
+dalywave-taste.workspace = true
+dalywave-textmatch.workspace = true
+dalywave-transitions.workspace = true
+
+aes-gcm.workspace = true
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+axum-extra.workspace = true
+base64.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+dotenvy.workspace = true
+futures-util.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+image.workspace = true
+ipnet.workspace = true
+lofty.workspace = true
+mdns-sd.workspace = true
+notify.workspace = true
+object_store.workspace = true
+ort.workspace = true
+p256.workspace = true
+reqwest.workspace = true
+ring.workspace = true
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "process"] }
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+zip.workspace = true
+flate2.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tokio-tungstenite.workspace = true

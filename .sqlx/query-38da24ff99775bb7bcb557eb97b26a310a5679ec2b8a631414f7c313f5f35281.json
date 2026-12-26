@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT d.user_id FROM connect_devices d\n         JOIN user_identities i ON i.user_id = d.user_id AND i.friends_granted\n         WHERE d.connection IS NOT NULL AND d.last_seen_at > now() - make_interval(secs => $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connect_devices",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "38da24ff99775bb7bcb557eb97b26a310a5679ec2b8a631414f7c313f5f35281"
+}

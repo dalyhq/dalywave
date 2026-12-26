@@ -1,0 +1,135 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id AS \"id!\", t.album_id, c.state AS \"state?\", c.storage_key, c.duration_ms AS \"clip_ms?\",\n                  c.sync_offset_ms, c.sync_rate, c.sync_segments,\n                  (c.checked_at < now() - make_interval(days => $2)) AS \"stale?\",\n                  (p.track_id IS NOT NULL AND p.video_id IS NULL) AS \"off!\",\n                  EXISTS (SELECT 1 FROM clip_hidden h\n                          WHERE h.user_id = $3 AND h.track_id = t.id AND h.video_id = c.video_id) AS \"hidden!\"\n           FROM tracks t\n           LEFT JOIN track_clips c ON c.track_id = t.id\n           LEFT JOIN track_clip_pins p ON p.track_id = t.id\n           WHERE t.id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "album_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracks",
+            "name": "album_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "state?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "clip_ms?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "duration_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sync_offset_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "sync_offset_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sync_rate",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "sync_rate"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "sync_segments",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "track_clips",
+            "name": "sync_segments"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "stale?",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "off!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "hidden!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "21ac51c09f276318562c92d68d5919ec1de85c2a796f2dc10aaf4eedba2917cd"
+}

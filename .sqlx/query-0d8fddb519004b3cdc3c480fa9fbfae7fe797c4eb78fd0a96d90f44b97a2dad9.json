@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE friend_requests SET shared_at = clock_timestamp()\n                     WHERE shared_at IS NULL AND ((from_user = $1 AND to_user = $2) OR (from_user = $2 AND to_user = $1))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0d8fddb519004b3cdc3c480fa9fbfae7fe797c4eb78fd0a96d90f44b97a2dad9"
+}

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT subject, friends_granted FROM user_identities\n         WHERE user_id = $1 AND rtrim(issuer, '/') = $2\n         ORDER BY last_login_at DESC NULLS LAST LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "subject",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_identities",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "friends_granted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user_identities",
+            "name": "friends_granted"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "81a15acc8d4973178847aaa1cd85a9ca1c8a1b26348fb43eb864fdbe4017e6d6"
+}

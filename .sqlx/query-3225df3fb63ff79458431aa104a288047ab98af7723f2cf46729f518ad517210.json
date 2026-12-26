@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT rtrim(issuer, '/') AS \"issuer!\", subject, friends_granted FROM user_identities\n           WHERE user_id = $1 ORDER BY last_login_at DESC NULLS LAST",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "issuer!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "subject",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_identities",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "friends_granted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user_identities",
+            "name": "friends_granted"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "3225df3fb63ff79458431aa104a288047ab98af7723f2cf46729f518ad517210"
+}

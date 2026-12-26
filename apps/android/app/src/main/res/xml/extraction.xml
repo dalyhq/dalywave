@@ -1,0 +1,5 @@
+<!-- Музыку и вход на новый телефон не переносим: первое скачается, второе делают заново -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /></cloud-backup>
+    <device-transfer><exclude domain="root" /></device-transfer>
+</data-extraction-rules>

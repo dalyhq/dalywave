@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE friend_requests SET told = true\n         WHERE to_user = $1 AND NOT told AND declined_at IS NULL AND from_user = ANY($2) RETURNING from_user",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "from_user",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "friend_requests",
+            "name": "from_user"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c6a6da5e85c221ca3db51630c29cb6da43708122f7a10e5a37e58f941bc05b3b"
+}

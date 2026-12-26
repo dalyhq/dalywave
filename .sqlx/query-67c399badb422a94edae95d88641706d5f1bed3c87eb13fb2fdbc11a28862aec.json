@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT al.id FROM artist_releases r JOIN albums al ON al.id = r.album_id\n         WHERE r.artist_id = $1 AND (al.release_date IS NULL OR al.release_date <= $2)\n         ORDER BY al.release_date DESC NULLS LAST, al.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "67c399badb422a94edae95d88641706d5f1bed3c87eb13fb2fdbc11a28862aec"
+}

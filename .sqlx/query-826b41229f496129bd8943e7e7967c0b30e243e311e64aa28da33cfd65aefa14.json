@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM friend_removals WHERE user_id = $1 OR other_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "826b41229f496129bd8943e7e7967c0b30e243e311e64aa28da33cfd65aefa14"
+}

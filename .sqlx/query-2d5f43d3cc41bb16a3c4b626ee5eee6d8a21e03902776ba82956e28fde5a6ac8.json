@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT friend_id AS \"id!\", 'friend' AS \"kind!\" FROM friendships WHERE user_id = $1\n           UNION ALL SELECT to_user, 'outgoing' FROM friend_requests WHERE from_user = $1\n           UNION ALL SELECT from_user, 'incoming' FROM friend_requests WHERE to_user = $1 AND declined_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "2d5f43d3cc41bb16a3c4b626ee5eee6d8a21e03902776ba82956e28fde5a6ac8"
+}

@@ -1,0 +1,239 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+@import './tokens.css';
+
+/* Токены доступны как утилиты Tailwind: bg-ink-2, text-fg-2, rounded-lg, text-h3… */
+@theme inline {
+  --font-sans: var(--font);
+
+  --color-ink-0: var(--ink-0);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-hair: var(--hair);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fill-1: var(--fill-1);
+  --color-fill-2: var(--fill-2);
+  --color-fill-3: var(--fill-3);
+  --color-fg: var(--text-1);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-fg-4: var(--text-4);
+  --color-on-light: var(--on-light);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --text-micro: var(--fs-micro);
+  --text-caption: var(--fs-caption);
+  --text-small: var(--fs-small);
+  --text-body: var(--fs-body);
+  --text-h4: var(--fs-h4);
+  --text-h3: var(--fs-h3);
+  --text-h2: var(--fs-h2);
+  --text-h1: var(--fs-h1);
+  --text-display: var(--fs-display);
+
+  --radius-xs: var(--r-1);
+  --radius-sm: var(--r-2);
+  --radius-md: var(--r-3);
+  --radius-lg: var(--r-4);
+  --radius-xl: var(--r-5);
+  --radius-2xl: var(--r-6);
+
+  --shadow-card: var(--shadow-1);
+  --shadow-cover: var(--shadow-cover);
+  --shadow-pop: var(--shadow-pop);
+
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--ink-1);
+    color: var(--text-1);
+    font-family: var(--font);
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior: none;
+  }
+
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  img { display: block; max-width: 100%; }
+  /* Под пальцем долгое нажатие открывает наше меню — без системного превью ссылки и картинки */
+  @media (pointer: coarse) {
+    a, img { -webkit-touch-callout: none; }
+  }
+
+  ::selection { background: var(--accent-line); color: var(--text-1); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+}
+
+@layer utilities {
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .caps { font-size: var(--fs-micro); font-weight: 650; letter-spacing: var(--tr-caps); text-transform: uppercase; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  /* Накладные полосы (macOS, iOS) — системные, только тоньше и в тон; классические заменяет накладная
+     полоса плагина (см. ниже) — системную прячем: Chromium (WebView2) слушает ::-webkit-scrollbar,
+     только пока scrollbar-width и scrollbar-color не заданы, Firefox — scrollbar-width: none */
+  .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  @supports selector(::-webkit-scrollbar) {
+    :root[data-scrollbars='classic'] .thin-scrollbar { scrollbar-width: auto; scrollbar-color: auto; }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :root[data-scrollbars='classic'] .thin-scrollbar { scrollbar-width: none; }
+  }
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4);
+    backdrop-filter: blur(30px) saturate(1.4);
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(32px) saturate(1.6);
+    backdrop-filter: blur(32px) saturate(1.6);
+  }
+  .drag-region { -webkit-app-region: drag; app-region: drag; }
+  .no-drag { -webkit-app-region: no-drag; app-region: no-drag; }
+}
+
+
+/* Классические полосы прокрутки (Windows, Linux, Mac с «Показывать всегда»; признак ставит
+   plugins/scrollbars.client.ts). Системная вертикальная полоса спрятана и места не занимает — вместо неё
+   плагин рисует накладную (.ovs ниже), как на Mac и в Spotify. Горизонтальные ленты, где полоса не
+   спрятана нарочно, — тонкий ползунок без дорожки. Слой base — чтобы .no-scrollbar и стили компонентов,
+   прячущие полосу, всегда были сильнее; проба плагина (data-scrollbar-probe) — системная */
+@layer base {
+  @supports selector(::-webkit-scrollbar) {
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar { width: 0; height: 10px; background: transparent; }
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-track,
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-corner { background: transparent; }
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-thumb { min-width: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--scroll-thumb); background-clip: padding-box; }
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-thumb:hover,
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe])::-webkit-scrollbar-thumb:active { border-width: 1px; background-color: var(--scroll-thumb-hover); }
+  }
+  /* Firefox: частей полосы не настроить — системные спрятаны все, вертикальные заменяет накладная */
+  @supports not selector(::-webkit-scrollbar) {
+    :where([data-scrollbars='classic'], [data-scrollbars='classic'] *):not([data-scrollbar-probe]) { scrollbar-width: none; }
+  }
+}
+
+/* Отступы накладной полосы от верхнего и нижнего края области (например, ниже верхней строки главной
+   колонки). Зарегистрированы, чтобы плагин читал готовые px, а не calc(); не наследуются */
+@property --scrollbar-inset-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --scrollbar-inset-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* Накладная полоса: узел в body поверх области (position: fixed, место задаёт плагин). Тонкий ползунок
+   у правого края, под указателем — шире и темнее; появляется быстро, гаснет плавно. При
+   prefers-reduced-motion переходы гасит общее правило ниже */
+.ovs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483000;
+  width: 12px;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout style;
+  transition: opacity var(--dur-4) var(--ease-out);
+}
+.ovs.is-on { opacity: 1; pointer-events: auto; transition-duration: var(--dur-1); }
+.ovs__thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 6px;
+  border-radius: 999px;
+  background: var(--ovs-thumb, var(--scroll-overlay));
+  will-change: transform;
+  transition: width var(--dur-1) var(--ease-out), right var(--dur-1) var(--ease-out), background-color var(--dur-1);
+}
+.ovs__thumb:hover, .ovs.is-drag .ovs__thumb { right: 2px; width: 9px; background: var(--ovs-thumb-hover, var(--scroll-overlay-hover)); }
+
+/* Тёмный остров в светлой теме (токены — в tokens.css): свой цвет текста по умолчанию */
+.scheme-dark { color: var(--text-1); }
+
+/* Тихое свечение цвета текущей обложки за интерфейсом */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 22% -6%, color-mix(in oklab, var(--amb-1) var(--amb-k1), transparent), transparent 72%),
+    radial-gradient(45% 40% at 96% 8%, color-mix(in oklab, var(--amb-2) var(--amb-k2), transparent), transparent 72%),
+    radial-gradient(60% 50% at 55% 112%, color-mix(in oklab, var(--amb-3) var(--amb-k3), transparent), transparent 72%),
+    var(--ink-1);
+}
+
+/* Светлая: цвет обложки — светлой пастелью того же оттенка, без серой мути от тёмных тонов.
+   Первое объявление — для движков без относительных цветов (Safari до 16.4) */
+:root[data-theme='light'] .ambient {
+  background:
+    radial-gradient(55% 45% at 22% -6%, color-mix(in oklab, var(--amb-1) var(--amb-k1), transparent), transparent 72%),
+    radial-gradient(45% 40% at 96% 8%, color-mix(in oklab, var(--amb-2) var(--amb-k2), transparent), transparent 72%),
+    var(--ink-1);
+  background:
+    radial-gradient(55% 45% at 22% -6%, oklch(from var(--amb-1) 0.9 calc(c * 0.7) h / 0.55), transparent 72%),
+    radial-gradient(45% 40% at 96% 8%, oklch(from var(--amb-2) 0.92 calc(c * 0.6) h / 0.4), transparent 72%),
+    var(--ink-1);
+}
+
+/* Горизонтальные ленты (v-edge-fade): край, за которым есть ещё, тихо гаснет.
+   --fade-w — ширина затухания; у лент, вылезающих за поля экрана, её хватает на поле и полкарточки */
+.edge-fade {
+  --fade-w: 44px;
+  --fl: 0px;
+  --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+}
+.edge-fade.can-left { --fl: var(--fade-w); }
+.edge-fade.can-right { --fr: var(--fade-w); }
+
+/* Windows 11 с Mica: под прозрачными местами — системный фон окна */
+html[data-backdrop='mica'], html[data-backdrop='mica'] body { background: transparent; }
+html[data-backdrop='mica'] .ambient, html[data-backdrop='mica'][data-theme='light'] .ambient { background-color: transparent; }
+
+/* Значок «плеер сбоку»: панель справа, как у колонки «Сейчас играет» на планшете */
+.side-icon .ib__icon { transform: scaleX(-1); }
+
+/* Значок «играет» */
+@keyframes eq-bounce { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

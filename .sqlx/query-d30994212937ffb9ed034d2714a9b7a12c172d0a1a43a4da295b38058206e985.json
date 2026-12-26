@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO friend_requests (from_user, to_user, created_at, shared_at, told)\n         SELECT $1, r.id, r.since, $4, false FROM unnest($2::uuid[], $3::timestamptz[]) r(id, since)\n         WHERE NOT EXISTS (SELECT 1 FROM friendships f WHERE f.user_id = $1 AND f.friend_id = r.id)\n         ON CONFLICT (from_user, to_user) DO UPDATE\n         SET shared_at = COALESCE(friend_requests.shared_at, excluded.shared_at)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "TimestamptzArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d30994212937ffb9ed034d2714a9b7a12c172d0a1a43a4da295b38058206e985"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_snapshot_xmin(pg_current_snapshot())::text AS \"xmin!\",\n                  (SELECT hashint8(system_identifier) FROM pg_control_system()) AS \"cluster!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "xmin!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cluster!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "1954115cb0ffd762e377236f403c8a39266baa79dd98962375803630e4e8d42b"
+}

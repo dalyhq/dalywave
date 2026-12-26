@@ -1,0 +1,16 @@
+[
+  {"artist": "The Quiet Atlas", "album": "North of Everything", "year": 2025, "genre": "Indie", "bpm": 96, "tonic": 2, "minor": true, "art": "peaks", "tracks": ["North of Everything", "Cold Harbour Road", "Salt and Cedar", "The Long Way Up", "Signal Fires", "Homeward"]},
+  {"artist": "Juno Arkwell", "album": "Low Sun", "year": 2025, "genre": "Pop", "bpm": 112, "tonic": 5, "minor": false, "art": "dunes", "tracks": ["Low Sun", "Gold on the Water", "Say It Slower", "Desert Radio", "Two Summers", "Leave the Light"]},
+  {"artist": "Mira Solane", "album": "Orbit", "year": 2024, "genre": "Electronic", "bpm": 124, "tonic": 10, "minor": true, "art": "planet", "tracks": ["Orbit", "Weightless", "Perigee", "Dark Side Radio", "Re-entry"]},
+  {"artist": "Neon Harbor", "album": "Midnight Ferry", "year": 2023, "genre": "Synthwave", "bpm": 110, "tonic": 2, "minor": true, "art": "ferry", "tracks": ["Midnight Ferry", "Glass Avenue", "Static Hearts", "Low Tide Drive", "Afterimage"]},
+  {"artist": "Paper Lanterns", "album": "Slow Morning", "year": 2022, "genre": "Lo-Fi", "bpm": 78, "tonic": 4, "minor": false, "art": "morning", "tracks": ["Slow Morning", "Rain on Tin", "Second Cup", "Library Card", "Window Seat", "Sleepy Tram"]},
+  {"artist": "Fern & Sable", "album": "Field Notes", "year": 2024, "genre": "Folk", "bpm": 92, "tonic": 7, "minor": false, "art": "hills", "tracks": ["Field Notes", "Orchard Gate", "Wild Thyme", "Letters to June", "Everything Green"]},
+  {"artist": "Ada Lindqvist", "album": "Nocturnes", "year": 2019, "genre": "Classical", "bpm": 66, "tonic": 0, "minor": true, "art": "nocturne", "tracks": ["Nocturne I", "Nocturne II", "Nocturne III", "Waltz for an Empty Hall"]},
+  {"artist": "Velvet Ohm", "album": "Loud Colours", "year": 2025, "genre": "Rock", "bpm": 142, "tonic": 7, "minor": true, "art": "blobs", "tracks": ["Loud Colours", "Wires", "Concrete Garden", "Forty Steps", "No Brakes"]},
+  {"artist": "Mira Solane", "album": "Totality", "year": 2025, "genre": "Electronic", "bpm": 128, "tonic": 5, "minor": true, "art": "eclipse", "tracks": ["Totality", "Corona", "Second Contact", "Daybreak Again"]},
+  {"artist": "Coastline Social", "album": "Swimming Late", "year": 2024, "genre": "Pop", "bpm": 118, "tonic": 9, "minor": false, "art": "pool", "tracks": ["Swimming Late", "Deep End", "Sunscreen", "Lifeguard", "Blue Hour"]},
+  {"artist": "Kite Weather", "album": "Good Wind", "year": 2021, "genre": "Indie", "bpm": 120, "tonic": 0, "minor": false, "art": "stripes", "tracks": ["Good Wind", "Paper Sails", "Loose Thread", "Up and Up"]},
+  {"artist": "Fern & Sable", "album": "Night Garden", "year": 2025, "genre": "Folk", "bpm": 88, "tonic": 3, "minor": true, "art": "bloom", "tracks": ["Night Garden", "Moth Song", "Rosewater", "What the Rain Said"]},
+  {"artist": "Tomas Reyl", "album": "Room 214", "year": 2023, "genre": "Lo-Fi", "bpm": 84, "tonic": 10, "minor": true, "art": "window", "tracks": ["Room 214", "Late Check-in", "Vending Machine Light", "Lobby Piano"]},
+  {"artist": "Tomas Reyl", "album": "Side B", "year": 2020, "genre": "Hip-Hop", "bpm": 92, "tonic": 0, "minor": true, "art": "tape", "tracks": ["Side B", "Rewind It", "Loose Change", "Last Stop"]}
+]

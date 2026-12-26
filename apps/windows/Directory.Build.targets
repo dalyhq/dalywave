@@ -1,0 +1,4 @@
+<Project>
+  <!-- makepri.exe вне Windows не запускается, а для проверки типов и не нужен -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))"><AppxGeneratePriEnabled>false</AppxGeneratePriEnabled></PropertyGroup>
+</Project>

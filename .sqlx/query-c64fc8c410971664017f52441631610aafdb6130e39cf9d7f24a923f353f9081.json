@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO friendships (user_id, friend_id, shared_at)\n         SELECT x.a, x.b, CASE WHEN $3 THEN clock_timestamp() END FROM (VALUES ($1::uuid, $2::uuid), ($2, $1)) x(a, b)\n         ON CONFLICT (user_id, friend_id) DO UPDATE SET shared_at = COALESCE(friendships.shared_at, excluded.shared_at)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c64fc8c410971664017f52441631610aafdb6130e39cf9d7f24a923f353f9081"
+}

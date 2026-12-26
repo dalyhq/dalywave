@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO outside_friends (user_id, subject, name, avatar_url, relation, since)\n             VALUES ($1, $2, $3, $4, $5, $6)\n             ON CONFLICT (user_id, subject) DO UPDATE SET name = $3, avatar_url = $4, relation = $5, since = $6\n             WHERE (outside_friends.name, outside_friends.relation, outside_friends.since) <> ($3, $5, $6)\n                OR outside_friends.avatar_url IS DISTINCT FROM $4\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "outside_friends",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "548c01ea3a81d757df4362a581b2888209a07ab5c2c055747081d3837e86e851"
+}

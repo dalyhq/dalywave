@@ -1,0 +1,80 @@
+# syntax=docker/dockerfile:1.7
+# API, воркер очереди и интерфейс в одном образе: сервер отдаёт статику SPA сам, воркер запускается
+# из того же образа командой dalywave-worker.
+# Цель all-in-one (docker build --target all-in-one) — то же и Postgres 18 с pgvector в одном
+# контейнере: docs/self-hosting/all-in-one.md.
+
+# Интерфейс: статическая сборка Nuxt
+FROM oven/bun:1.2.21 AS ui
+WORKDIR /src/apps/ui
+COPY apps/ui/package.json apps/ui/bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY apps/ui ./
+RUN bunx nuxt prepare && bun run build
+
+# Rust: зависимости кешируются отдельно от кода
+FROM lukemathwalker/cargo-chef:latest-rust-1.99-slim-trixie AS chef
+WORKDIR /src
+
+FROM chef AS planner
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS builder
+# onnxruntime (нейросеть вкуса, крейт ort) линкуется статически и требует libstdc++ при сборке
+RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
+COPY --from=planner /src/recipe.json recipe.json
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    cargo chef cook --release --recipe-path recipe.json
+COPY . .
+ENV SQLX_OFFLINE=true
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    cargo build --release -p dalywave-server --bins
+
+FROM debian:trixie-slim AS server
+# /data — папка хранилища fs по умолчанию (infra/selfhost): новый именованный том docker берёт
+# владельца из образа, иначе он принадлежал бы root и сервер не смог бы в него писать
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl tini ffmpeg libchromaprint-tools libstdc++6 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --home-dir /nonexistent dalywave \
+ && install -d -o dalywave /data
+COPY --from=builder /src/target/release/dalywave-api /src/target/release/dalywave-worker /usr/local/bin/
+COPY --from=ui /src/apps/ui/.output/public /srv/ui
+ENV DALYWAVE_STATIC_DIR=/srv/ui \
+    DALYWAVE_LOG_FORMAT=json \
+    DALYWAVE_LISTEN=0.0.0.0:8400
+USER dalywave
+EXPOSE 8400
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:8400/api/healthz >/dev/null || exit 1
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["dalywave-api"]
+
+# Всё в одном: одна команда docker run вместо compose. Версии Postgres и pgvector — как в
+# infra/selfhost, расширения pg_trgm и unaccent входят в postgresql-18, pg_dump — той же версии.
+# Локаль en_US.UTF-8 — как в образе pgvector: от неё зависит порядок в списках
+FROM server AS all-in-one
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-common openssl locales \
+ && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8 \
+ && echo 'create_main_cluster = false' >> /etc/postgresql-common/createcluster.conf \
+ && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+ && apt-get install -y --no-install-recommends postgresql-18 postgresql-18-pgvector \
+ && rm -rf /var/lib/apt/lists/* \
+ && chown dalywave: /data
+COPY infra/all-in-one/entrypoint.sh /usr/local/bin/dalywave
+ENV DALYWAVE_PUBLIC_URL=http://localhost:8400 \
+    DALYWAVE_LOG_FORMAT=pretty \
+    DALYWAVE_STORAGE=fs \
+    DALYWAVE_MUSIC_DIRS=/music \
+    DALYWAVE_MDNS=false
+RUN mkdir -p /music
+HEALTHCHECK --interval=15s --timeout=3s --start-period=60s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:8400/api/healthz >/dev/null || exit 1
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/dalywave"]
+CMD ["serve"]
+
+# Последняя цель — та, что собирается без --target
+FROM server

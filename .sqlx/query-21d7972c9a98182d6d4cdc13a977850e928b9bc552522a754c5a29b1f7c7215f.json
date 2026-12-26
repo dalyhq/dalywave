@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outside_friends SET relation = 'friend', since = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "21d7972c9a98182d6d4cdc13a977850e928b9bc552522a754c5a29b1f7c7215f"
+}

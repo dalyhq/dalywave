@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE friend_removals SET delivered_at = clock_timestamp() WHERE user_id = $1 AND other_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "61a36317481c315660757aceddf3979ec78be2d8046bbbd671d296981bc251e9"
+}

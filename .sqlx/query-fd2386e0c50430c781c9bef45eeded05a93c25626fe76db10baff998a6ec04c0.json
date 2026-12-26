@@ -1,0 +1,145 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.lane, l.title, l.paused, l.concurrency, l.min_interval_ms, l.updated_at,\n                  l.active_from, l.active_until, lane_open(l.active_from, l.active_until) AS \"open!\",\n                  count(j.id) FILTER (WHERE j.status = 'queued') AS \"queued!\",\n                  count(j.id) FILTER (WHERE j.status = 'running') AS \"running!\",\n                  count(j.id) FILTER (WHERE j.status = 'failed') AS \"failed!\",\n                  count(j.id) FILTER (WHERE j.status = 'done' AND j.finished_at > now() - interval '24 hours') AS \"done_24h!\"\n           FROM job_lanes l LEFT JOIN jobs j ON j.lane = l.lane\n           GROUP BY l.lane\n           ORDER BY array_position(ARRAY['now', 'wave', 'library', 'discography', 'discovery', 'analysis',\n                                         'scout', 'mirror', 'maintenance'], l.lane) NULLS LAST, l.lane",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lane",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "lane"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "paused",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "paused"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "concurrency",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "concurrency"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "min_interval_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "min_interval_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "active_from",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "active_from"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "active_until",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "job_lanes",
+            "name": "active_until"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "queued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "running!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "done_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "fd2386e0c50430c781c9bef45eeded05a93c25626fe76db10baff998a6ec04c0"
+}

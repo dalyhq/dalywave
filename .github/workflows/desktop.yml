@@ -1,0 +1,249 @@
+name: Приложения
+
+# Нативные приложения (docs/native/plan.md): Windows с загрузчиком музыки (services/fetcher/SIDECAR.md),
+# Android, Mac и iPhone. Запуск — вручную или из `make release`. Без «Выпустить» это проверка, что всё
+# собирается: готовые файлы никуда не уходят, даже в артефакты — у публичного репозитория их скачает любой.
+#
+# С «Выпустить» Windows и Android уходят на сервер обновлений: файл — в R2 по ссылке от сервера, затем
+# регистрация выпуска (apps/shell/README.md, «Выпуск»). Установщик — тот же файл: его скачивают с сайта.
+# Mac и iPhone отсюда не выпускаются: сертификаты есть только на Mac владельца (apps/apple/scripts:
+# mac-app.sh и testflight.sh), здесь они собираются без подписи.
+#
+# Секреты (Settings → Secrets):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD — подпись обновлений Windows
+#     (содержимое ~/.tauri/dalywave-updater.key и пароль из связки ключей);
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD — подпись
+#     Android; без них APK собирается неподписанным и не выпускается;
+#   DALYWAVE_RELEASE_TOKEN — выпуск на сервер обновлений (тот же, что в ~/dalywave/.env сервера).
+# Тег v* этот процесс не запускает: по тегу собираются только образы (images.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Выпустить на сервер обновлений
+        type: boolean
+        default: false
+      notes:
+        description: Что нового (видно в настройках приложения)
+        type: string
+        default: ''
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # FFmpeg и ffprobe для Windows: звук и клипы, LGPL, статически — тот же состав, что у macOS
+  ffmpeg-windows:
+    name: FFmpeg для Windows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ffmpeg-win
+          key: ffmpeg-windows-${{ hashFiles('services/fetcher/sidecar/ffmpeg-windows.sh') }}
+
+      - name: Сборка
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc mingw-w64 libz-mingw-w64-dev nasm make curl xz-utils
+          bash services/fetcher/sidecar/ffmpeg-windows.sh ffmpeg-win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-windows
+          if-no-files-found: error
+          path: ffmpeg-win
+          retention-days: 1
+
+  windows:
+    name: Windows x64
+    needs: ffmpeg-windows
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+
+      # ── Загрузчик: services/fetcher/dist/sidecar, его кладёт в установщик pack.ps1 ──
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/cache@v4
+        with:
+          path: services/fetcher/dist/build/downloads
+          key: sidecar-downloads-windows-${{ hashFiles('services/fetcher/sidecar/*') }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-windows
+          path: ffmpeg-win
+
+      - name: Загрузчик
+        shell: pwsh
+        run: ./services/fetcher/sidecar/build-windows.ps1 -Ffmpeg ffmpeg-win
+
+      # ── Приложение ──
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # Версия Rust — из rust-toolchain.toml в корне
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: x86_64-pc-windows-msvc
+          cache: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/client -> target
+          key: windows
+
+      - name: Тесты
+        working-directory: apps/windows/Core.Tests
+        run: dotnet test
+
+      - name: Установщик
+        shell: pwsh
+        run: ./apps/windows/scripts/pack.ps1
+
+      # ── Выпуск ──
+      - uses: oven-sh/setup-bun@v2
+        if: inputs.publish
+        with:
+          bun-version: 1.2.21
+
+      - name: Выпуск на сервер обновлений
+        if: inputs.publish
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          DALYWAVE_RELEASE_TOKEN: ${{ secrets.DALYWAVE_RELEASE_TOKEN }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "::error::Нет секрета TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          [ -n "$DALYWAVE_RELEASE_TOKEN" ] || { echo "::error::Нет секрета DALYWAVE_RELEASE_TOKEN"; exit 1; }
+          cargo install tauri-cli --version 2.12.4 --locked
+          version="$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' apps/shell/Cargo.toml | head -n1)"
+          setup="apps/windows/dist/bundle/nsis/DalyWave_${version}_x64-setup.exe"
+          cargo tauri signer sign --app-version "$version" "$setup" >/dev/null
+          bun apps/shell/scripts/release.ts --target x86_64-pc-windows-msvc --bundle apps/windows/dist/bundle
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          # По умолчанию действие ставит пакет tools, а его в каталоге Google больше нет; нужное — шагом ниже
+          packages: ''
+
+      # Сами платформу и инструменты SDK докачивает Gradle, NDK нужен ещё и cargo-ndk
+      - name: Android NDK 27
+        run: sdkmanager "platform-tools" "ndk;27.2.12479018"
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          cache: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/client -> target
+          key: android
+
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Тесты и APK
+        working-directory: apps/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::Нет ANDROID_KEYSTORE_BASE64 — APK без подписи"
+          fi
+          bash ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+
+      - uses: oven-sh/setup-bun@v2
+        if: inputs.publish && env.ANDROID_KEYSTORE_BASE64 != ''
+        with:
+          bun-version: 1.2.21
+
+      - name: Выпуск на сервер обновлений
+        if: inputs.publish && env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          DALYWAVE_RELEASE_TOKEN: ${{ secrets.DALYWAVE_RELEASE_TOKEN }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          [ -n "$DALYWAVE_RELEASE_TOKEN" ] || { echo "::error::Нет секрета DALYWAVE_RELEASE_TOKEN"; exit 1; }
+          bun apps/shell/scripts/release.ts --android --apk apps/android/app/build/outputs/apk/release/app-release.apk
+
+  apple:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mac
+            scheme: DalyWave-macOS
+            platform: macOS
+            target: aarch64-apple-darwin
+            args: ARCHS=arm64
+          # Вместе с приложением собираются виджеты, расширения и часы
+          - name: iPhone и iPad
+            scheme: DalyWave-iOS
+            platform: iOS
+            target: aarch64-apple-ios
+    # Раннер с macOS 27: приложениям нужен SDK iOS 27 (iPhone Duo)
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: ${{ matrix.target }}
+          cache: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/client -> target
+          key: ${{ matrix.target }}
+
+      - name: XcodeGen
+        run: brew install xcodegen
+
+      - name: Сборка без подписи
+        working-directory: apps/apple
+        run: |
+          xcodegen -q
+          xcodebuild -project DalyWave.xcodeproj -scheme "${{ matrix.scheme }}" -configuration Release \
+            -destination "generic/platform=${{ matrix.platform }}" -derivedDataPath build -quiet \
+            ${{ matrix.args }} CODE_SIGNING_ALLOWED=NO build

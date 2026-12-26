@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH gone AS (\n             SELECT friend_id FROM friendships\n             WHERE user_id = $1 AND shared_at < $3 AND friend_id <> ALL($2)\n         )\n         DELETE FROM friendships f USING gone g\n         WHERE (f.user_id = $1 AND f.friend_id = g.friend_id) OR (f.user_id = g.friend_id AND f.friend_id = $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b008000947dff6d233629fe73754a8139dcba3f4e11b3e68ea501fa6189e54d"
+}

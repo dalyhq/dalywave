@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM friend_requests\n         WHERE (from_user = $1 AND to_user = ANY($2)) OR (to_user = $1 AND from_user = ANY($2))\n         RETURNING from_user, to_user",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "from_user",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "friend_requests",
+            "name": "from_user"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "to_user",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "friend_requests",
+            "name": "to_user"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "38341ed911cf8653480518b766823442883f79623d64d3bef305a7f70abe6787"
+}

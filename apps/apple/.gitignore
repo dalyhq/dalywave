@@ -1,0 +1,8 @@
+*.xcodeproj
+iOS/Info.plist
+build/
+Support/
+macOS/Info.plist
+dist/
+build-device/
+build-store/

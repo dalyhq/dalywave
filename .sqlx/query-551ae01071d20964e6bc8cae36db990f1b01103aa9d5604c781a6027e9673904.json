@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM friend_removals WHERE user_id = $1 AND delivered_at < now() - interval '1 hour'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "551ae01071d20964e6bc8cae36db990f1b01103aa9d5604c781a6027e9673904"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO friendships (user_id, friend_id, created_at, shared_at)\n         SELECT x.a, x.b, f.since, $4 FROM unnest($2::uuid[], $3::timestamptz[]) f(id, since)\n         CROSS JOIN LATERAL (VALUES ($1::uuid, f.id), (f.id, $1)) x(a, b)\n         ON CONFLICT (user_id, friend_id) DO UPDATE\n         SET shared_at = COALESCE(friendships.shared_at, excluded.shared_at),\n             created_at = LEAST(friendships.created_at, excluded.created_at)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "TimestamptzArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c736e7ed1590e8a71216aa36815c77741c95523dce7c1a4de91f42ec435b04fa"
+}

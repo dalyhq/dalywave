@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE friend_requests SET declined_at = now()\n                   WHERE from_user = $2 AND to_user = $1 AND declined_at IS NULL\n                   RETURNING shared_at IS NOT NULL AS \"s!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "414e9a4483462ea9c5a303ca7a3fb1adc08c53c52ff18edc3e3466010bef4e25"
+}
