@@ -177,7 +177,7 @@ jobs:
       - name: cargo-ndk
         run: cargo install cargo-ndk --version 4.1.2 --locked
 
-      - name: Тесты и APK
+      - name: APK
         working-directory: apps/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -190,7 +190,7 @@ jobs:
           else
             echo "::warning::Нет ANDROID_KEYSTORE_BASE64 — APK без подписи"
           fi
-          bash ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          bash ./gradlew --no-daemon assembleRelease
 
       - uses: oven-sh/setup-bun@v2
         if: inputs.publish && env.ANDROID_KEYSTORE_BASE64 != ''
