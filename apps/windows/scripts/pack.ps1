@@ -18,6 +18,9 @@ $work = "$win/dist/work"; $app = "$work/app"; $out = "$win/dist/bundle/nsis"
 # Ход сборки cargo пишет в поток ошибок, и со «Stop» PowerShell 5 принял бы его за сбой: смотрим только на код выхода
 function Run([string]$what, [scriptblock]$do) { Write-Host $what; $ErrorActionPreference = 'Continue'; & $do; if ($LASTEXITCODE) { throw "$what — не вышло ($LASTEXITCODE)" } }
 
+# Версия SDK закреплена в apps/windows/global.json, а dotnet ищет его от текущей папки. Новый SDK строже и сборку не пропускает
+function Net { Push-Location $win; try { & dotnet @args } finally { Pop-Location } }
+
 # Загрузчик: в сборке у программ имя с целью, в поставленном приложении — без него
 $tools = @{}
 foreach ($n in 'dalywave-fetcher', 'deno', 'ffmpeg', 'ffprobe', 'fpcalc') {
@@ -39,7 +42,7 @@ $env:AWS_LC_SYS_PREBUILT_NASM = 1
 Push-Location "$root/crates/client"
 try { Run 'Ядро' { cargo build --release -p dalywave-ffi } } finally { Pop-Location }
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "$root/crates/client/target" }
-Run 'Приложение' { dotnet publish "$win/App" -c Release -o $app "-p:Version=$Version" "-p:Shipped=$shipped" "-p:CoreDll=$target/release/dalywave.dll" -v q }
+Run 'Приложение' { Net publish "$win/App" -c Release -o $app "-p:Version=$Version" "-p:Shipped=$shipped" "-p:CoreDll=$target/release/dalywave.dll" -v q }
 Get-ChildItem $app -Recurse -Include *.pdb, *.xml | Remove-Item
 # Ядру нужны библиотеки Visual C++. На чистой Windows их нет, поэтому кладём рядом — Microsoft разрешает раздавать их так
 $crt = Get-ChildItem "${env:ProgramFiles(x86)}/Microsoft Visual Studio/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT", "$env:ProgramFiles/Microsoft Visual Studio/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory -EA 0 | Sort-Object { $_.Parent.Parent.Name } | Select-Object -Last 1
@@ -52,14 +55,14 @@ foreach ($n in $tools.Keys) { Copy-Item $tools[$n] "$app/$n.exe" }
 Copy-Item $bgutil "$app/bgutil-server" -Recurse
 
 $setup = @("-p:Version=$Version", "-p:Shipped=$shipped", '-c', 'Release', '-v', 'q')
-Run 'Программа удаления' { dotnet build "$win/Setup" -o "$work/uninstall" @setup }
+Run 'Программа удаления' { Net build "$win/Setup" -o "$work/uninstall" @setup }
 Copy-Item "$work/uninstall/DalyWaveSetup.exe" "$app/uninstall.exe"
 Write-Host 'Сжатие'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($app, "$work/app.zip", 'Optimal', $false)
 # Прежняя сборка без начинки не должна сойти за готовую
 Remove-Item "$win/Setup/obj" -Recurse -Force
-Run 'Установщик' { dotnet build "$win/Setup" -o "$work/setup" "-p:Payload=$work/app.zip" @setup }
+Run 'Установщик' { Net build "$win/Setup" -o "$work/setup" "-p:Payload=$work/app.zip" @setup }
 $file = "$out/DalyWave_${Version}_x64-setup.exe"
 Copy-Item "$work/setup/DalyWaveSetup.exe" $file -Force
 Remove-Item $work -Recurse -Force
