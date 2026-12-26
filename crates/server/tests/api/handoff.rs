@@ -55,6 +55,8 @@ async fn headphones_moving_to_the_phone_bring_a_suggestion(db: PgPool) {
     // Выключено — сигналы помнятся, но ничего не происходит
     set_mode(&app, &me, "off").await;
     send(&mut mac, signal("output_lost", Some("AirPods Ann"), true)).await;
+    // Соединения разные: без ожидания сигнал Mac мог обработаться уже после включения
+    none_of(&mut mac, "connect.handoff").await;
     send(
         &mut phone,
         signal("output_added", Some("AirPods Ann"), false),
