@@ -7,12 +7,12 @@ use utoipa::{
 };
 
 use crate::routes::{
-    accounts, acquisitions, admin, admin_catalog, admin_library, admin_system, admin_users,
-    analysis, auth, browser, catalog, collab, connect, describe, downloads, embed, events, export,
-    fetcher, friends, home, images, imports, info, jam, library, lyrics, notifications, offline,
-    overlay, playlist_folders, playlist_set, playlists, presaves, problems, queue, reco, recognize,
-    rewind, settings, share, sources, story, stream, sync, system, taste, tv, updates, versions,
-    video, wave, wave_presets, ws,
+    accounts, acquisitions, admin, admin_catalog, admin_hub, admin_library, admin_system,
+    admin_users, analysis, auth, browser, catalog, collab, connect, describe, downloads, embed,
+    events, export, fetcher, friends, home, hub, hub_me, images, imports, info, jam, library,
+    lyrics, notifications, offline, overlay, playlist_folders, playlist_set, playlists, presaves,
+    problems, queue, reco, recognize, rewind, settings, share, sources, story, stream, sync,
+    system, taste, tv, updates, versions, video, wave, wave_presets, ws,
 };
 
 #[derive(OpenApi)]
@@ -273,6 +273,19 @@ use crate::routes::{
         fetcher::report,
         fetcher::release,
         ws::ws,
+        hub_me::mine,
+        hub_me::computer,
+        hub_me::code,
+        hub::manifest_of,
+        hub::feed,
+        hub::rooms,
+        hub::search,
+        hub::person,
+        hub::ost_lookup,
+        admin_hub::status,
+        admin_hub::pair,
+        admin_hub::relocate,
+        admin_hub::unpair,
         connect::devices,
         connect::remote_presence,
         connect::remote_command,
@@ -361,6 +374,7 @@ use crate::routes::{
         (name = "realtime", description = "WebSocket: события в реальном времени"),
         (name = "friends", description = "Друзья: запросы, ссылка-приглашение, что слушают друзья, страница друга, приватность"),
         (name = "jam", description = "«Слушать вместе»: сессия хозяина и гости по ссылке (токен `dwj_…`)"),
+        (name = "hub", description = "DalyHub: домашний компьютер человека и мост `/api/hub/v1/*` (токен моста)"),
         (name = "admin", description = "Админка: доступ, журнал, очередь задач"),
         (name = "releases", description = "Выпуски приложений: загрузка сборки и регистрация (токен выпусков)"),
         (name = "system", description = "Служебное"),
@@ -409,6 +423,17 @@ impl Modify for Security {
                     .scheme(HttpAuthScheme::Bearer)
                     .description(Some(
                         "Токен домашнего загрузчика `dwk_…`: только `/api/fetcher/*`",
+                    ))
+                    .build(),
+            ),
+        );
+        components.add_security_scheme(
+            "bridge",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .description(Some(
+                        "Токен моста DalyHub: только `/api/hub/v1/*` и картинки каталога",
                     ))
                     .build(),
             ),

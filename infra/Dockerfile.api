@@ -31,6 +31,8 @@ FROM chef AS builder
 # onnxruntime (нейросеть вкуса, крейт ort) линкуется статически и требует libstdc++ при сборке
 RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
 COPY --from=planner /src/recipe.json recipe.json
+# Крейты DalyHub вне рабочей области: в рецепт они не попадают, а без них зависимости не собрать
+COPY vendor vendor
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     cargo chef cook --release --recipe-path recipe.json
 COPY . .

@@ -1,6 +1,7 @@
 import AppKit
 import IOKit.ps
 import Network
+import Security
 import Synchronization
 
 /// Ответы системы ядру: сеть, наушники, простой компьютера, связка ключей.
@@ -30,6 +31,7 @@ final class MacHost: CoreHost, @unchecked Sendable {
     /// Чем ядро ведёт службы компьютера (docs/native/desktop.md). Чего в сборке нет, того нет и в настройках.
     private func desktop(_ env: [String: String]) -> JSON {
         var out: [String: JSON] = ["discordClientId": "1570333340383445002"]
+        out["sharedDir"] = .string(Self.shared.path(percentEncoded: false))
         func add(_ key: String, _ url: URL) { if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { out[key] = .string(url.path(percentEncoded: false)) } }
         let app = Bundle.main.bundleURL
         #if DEBUG
@@ -38,6 +40,7 @@ final class MacHost: CoreHost, @unchecked Sendable {
         out["fetcherDir"] = .string(own.appending(path: "fetcher").path(percentEncoded: false))
         out["fetcherLog"] = .string(own.appending(path: "fetcher.log").path(percentEncoded: false))
         out["cacheDir"] = .string(URL.cachesDirectory.appending(path: "rest.daly.wave.dev").path(percentEncoded: false))
+        out["sharedDir"] = .string(env["DW_SHARED"] ?? own.appending(path: "daly").path(percentEncoded: false))
         if let v = env["DW_FETCHER"] { add("fetcherPath", URL(filePath: v)) }
         if let v = env["DW_SAVER"] { add("saverPath", URL(filePath: v)) }
         if let v = env["DW_UPDATE_SERVER"] { out["updateServer"] = .string(v); add("appPath", app) }
@@ -48,6 +51,15 @@ final class MacHost: CoreHost, @unchecked Sendable {
         #endif
         return .object(out)
     }
+
+    /// Папка домашнего агента, одна на все приложения Daly. DalyCinema живёт в песочнице, поэтому общее место — папка группы
+    /// приложений; в сборке без подписи группы нет, и общая папка обычная.
+    static let shared: URL = {
+        let groups = SecTaskCreateFromSelf(nil).flatMap { SecTaskCopyValueForEntitlement($0, "com.apple.security.application-groups" as CFString, nil) } as? [String]
+        let group = groups?.first { $0.hasSuffix(".rest.daly") }
+        return group.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }?.appending(path: "Agent")
+            ?? URL.homeDirectory.appending(path: ".config/daly")
+    }()
 
     @MainActor func attach(_ app: AppModel) {
         let core = app.core

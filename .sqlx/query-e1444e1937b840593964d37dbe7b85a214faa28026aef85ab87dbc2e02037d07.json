@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.title FROM playlists p\n         WHERE p.kind = 'user' AND p.friends_can_see\n           AND EXISTS (SELECT 1 FROM playlist_items i WHERE i.playlist_id = p.id)\n           AND EXISTS (SELECT 1 FROM unnest($1::text[]) w\n                       WHERE strpos(search_latin(p.title), w) > 0 OR word_similarity(w, search_latin(p.title)) >= 0.7)\n           AND NOT EXISTS (\n               SELECT 1 FROM user_identities i JOIN users u ON u.id = i.user_id\n               WHERE rtrim(i.issuer, '/') = $3 AND NOT u.disabled AND cardinality(u.roles) > 0\n                 AND u.id <> p.user_id\n                 AND NOT EXISTS (SELECT 1 FROM friendships f WHERE f.user_id = u.id AND f.friend_id = p.user_id)\n                 AND NOT EXISTS (SELECT 1 FROM playlist_members m WHERE m.playlist_id = p.id AND m.user_id = u.id))\n         ORDER BY p.updated_at DESC, p.id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "playlists",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "playlists",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e1444e1937b840593964d37dbe7b85a214faa28026aef85ab87dbc2e02037d07"
+}

@@ -28,6 +28,8 @@ sealed class Host : ICoreHost {
         void Add(string key, string? path) { if (File.Exists(path)) o[key] = path; }
         Add("fetcherPath", Places.Shipped ? null : Places.Env("DW_FETCHER"));
         if (o["fetcherPath"] == null) Add("fetcherPath", Path.Combine(Places.App, "dalywave-fetcher.exe"));
+        // Домашний агент один на все приложения Daly; у сборки для разработки он свой
+        if (!Places.Shipped) o["sharedDir"] = Places.Env("DW_SHARED") ?? Path.Combine(Places.Work, "daly");
         // Сборка для разработки сама себя не обновляет
         if (Places.Shipped) Add("appPath", Environment.ProcessPath);
         else if (Places.Env("DW_UPDATE_SERVER") is { } u) { o["updateServer"] = u; Add("appPath", Environment.ProcessPath); }

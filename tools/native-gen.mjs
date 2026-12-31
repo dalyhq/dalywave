@@ -21,8 +21,8 @@ const head = 'Собрано tools/native-gen.mjs из OpenAPI сервера и
 
 // ---------- модели ----------
 
-// Админка, воркеры и страницы без входа — только на сайте
-const SITE_ONLY = /^\/api\/(admin|fetcher|worker|embed|overlay|party|desktop|updates|openapi)/
+// Админка, воркеры, мост DalyHub и страницы без входа — не для приложений
+const SITE_ONLY = /^\/api\/(admin|hub|fetcher|worker|embed|overlay|party|desktop|updates|openapi)/
 const all = spec.components.schemas
 const refName = ref => ref?.replace('#/components/schemas/', '')
 

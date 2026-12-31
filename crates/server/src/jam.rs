@@ -34,7 +34,7 @@ use crate::{
 
 pub const TOKEN_PREFIX: &str = "dwj_";
 /// Гость «на связи», если страница напоминала о себе за последние 2 минуты.
-const ONLINE_SECS: f64 = 120.0;
+pub const ONLINE_SECS: f64 = 120.0;
 /// Ближайших треков в очереди для гостя.
 const QUEUE_WINDOW: usize = 30;
 /// Сколько треков гостя может ждать одобрения разом.

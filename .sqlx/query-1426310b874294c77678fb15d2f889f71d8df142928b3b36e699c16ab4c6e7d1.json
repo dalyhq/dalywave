@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET issuer = $2, updated_at = now() WHERE id = $1 AND issuer = $3 AND subject = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1426310b874294c77678fb15d2f889f71d8df142928b3b36e699c16ab4c6e7d1"
+}

@@ -262,6 +262,44 @@ struct AdminPresence: Codable, Hashable, Sendable {
     }
 }
 
+struct AgentComputer: Codable, Hashable, Sendable {
+    /// Владелец пустил запросы в домашнюю сеть
+    var homeNetwork: Bool?
+    var name: String
+    var online: Bool
+
+    init(homeNetwork: Bool? = nil, name: String = "", online: Bool = false) {
+        self.homeNetwork = homeNetwork
+        self.name = name
+        self.online = online
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        homeNetwork = try c.decodeIfPresent(Bool.self, forKey: "homeNetwork")
+        name = try c.decodeIfPresent(String.self, forKey: "name") ?? ""
+        online = try c.decodeIfPresent(Bool.self, forKey: "online") ?? false
+    }
+}
+
+/// `GET /api/bridge/agent/status?sub=`: кто сейчас готов сходить по адресу. По нему сервис решает, предлагать ли
+/// источник, которому нужен домашний агент, и не ждёт отказа от каждого запроса.
+struct AgentReady: Codable, Hashable, Sendable {
+    var own: AgentComputer?
+    var shared: AgentComputer?
+
+    init(own: AgentComputer? = nil, shared: AgentComputer? = nil) {
+        self.own = own
+        self.shared = shared
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        own = try c.decodeIfPresent(AgentComputer.self, forKey: "own")
+        shared = try c.decodeIfPresent(AgentComputer.self, forKey: "shared")
+    }
+}
+
 /// Страница альбома.
 struct AlbumDetail: Codable, Hashable, Sendable {
     var album: AlbumSummary
@@ -3176,6 +3214,90 @@ enum HookFrom: String, Codable, Hashable, Sendable, CaseIterable {
     }
 }
 
+struct HubCodeRequest: Codable, Hashable, Sendable {
+    /// Код авторизации, который телевизор получил от Хаба
+    var code: String
+    var codeVerifier: String
+    /// Имя устройства в «Доступе»
+    var name: String
+    var platform: Platform
+
+    init(code: String = "", codeVerifier: String = "", name: String = "", platform: Platform = .unknown) {
+        self.code = code
+        self.codeVerifier = codeVerifier
+        self.name = name
+        self.platform = platform
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        code = try c.decodeIfPresent(String.self, forKey: "code") ?? ""
+        codeVerifier = try c.decodeIfPresent(String.self, forKey: "codeVerifier") ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: "name") ?? ""
+        platform = try c.decodeIfPresent(Platform.self, forKey: "platform") ?? .unknown
+    }
+}
+
+struct HubComputer: Codable, Hashable, Sendable {
+    var hubUrl: String
+    var machineId: String
+    var sub: String
+    /// Токен агента; показывается один раз
+    var token: String
+    var tunnelUrl: String
+
+    init(hubUrl: String = "", machineId: String = "", sub: String = "", token: String = "", tunnelUrl: String = "") {
+        self.hubUrl = hubUrl
+        self.machineId = machineId
+        self.sub = sub
+        self.token = token
+        self.tunnelUrl = tunnelUrl
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        hubUrl = try c.decodeIfPresent(String.self, forKey: "hubUrl") ?? ""
+        machineId = try c.decodeIfPresent(String.self, forKey: "machineId") ?? ""
+        sub = try c.decodeIfPresent(String.self, forKey: "sub") ?? ""
+        token = try c.decodeIfPresent(String.self, forKey: "token") ?? ""
+        tunnelUrl = try c.decodeIfPresent(String.self, forKey: "tunnelUrl") ?? ""
+    }
+}
+
+struct HubComputerRequest: Codable, Hashable, Sendable {
+    /// Постоянный номер установки: повторная привязка обновит компьютер, а не добавит второй
+    var fingerprint: String
+    var name: String
+    var os: String
+
+    init(fingerprint: String = "", name: String = "", os: String = "") {
+        self.fingerprint = fingerprint
+        self.name = name
+        self.os = os
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        fingerprint = try c.decodeIfPresent(String.self, forKey: "fingerprint") ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: "name") ?? ""
+        os = try c.decodeIfPresent(String.self, forKey: "os") ?? ""
+    }
+}
+
+struct HubToken: Codable, Hashable, Sendable {
+    /// `dwd_…`; показывается один раз
+    var token: String
+
+    init(token: String = "") {
+        self.token = token
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        token = try c.decodeIfPresent(String.self, forKey: "token") ?? ""
+    }
+}
+
 /// Картинка в трёх размерах.
 struct ImageSet: Codable, Hashable, Sendable {
     /// 1000×1000.
@@ -4575,6 +4697,37 @@ struct MovedPlaylistItem: Codable, Hashable, Sendable, Identifiable {
         id = try c.decode(String.self, forKey: "id")
         position = try c.decodeIfPresent(Double.self, forKey: "position") ?? 0
         rebalanced = try c.decodeIfPresent(Bool.self, forKey: "rebalanced") ?? false
+    }
+}
+
+struct MyHub: Codable, Hashable, Sendable {
+    /// Этот человек входит через Хаб
+    var account: Bool
+    var agent: AgentReady?
+    var connected: Bool
+    /// Как хозяин назвал дом
+    var name: String?
+    /// `sub` человека в Хабе: по нему приложение узнаёт, чей агент уже привязан на этом компьютере
+    var sub: String?
+    var url: String?
+
+    init(account: Bool = false, agent: AgentReady? = nil, connected: Bool = false, name: String? = nil, sub: String? = nil, url: String? = nil) {
+        self.account = account
+        self.agent = agent
+        self.connected = connected
+        self.name = name
+        self.sub = sub
+        self.url = url
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        account = try c.decodeIfPresent(Bool.self, forKey: "account") ?? false
+        agent = try c.decodeIfPresent(AgentReady.self, forKey: "agent")
+        connected = try c.decodeIfPresent(Bool.self, forKey: "connected") ?? false
+        name = try c.decodeIfPresent(String.self, forKey: "name")
+        sub = try c.decodeIfPresent(String.self, forKey: "sub")
+        url = try c.decodeIfPresent(String.self, forKey: "url")
     }
 }
 

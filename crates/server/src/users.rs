@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::{
     audit,
     config::OidcConfig,
+    dalyhub,
     error::{AppError, AppResult},
     oidc::Identity,
     state::AppState,
@@ -331,6 +332,11 @@ pub async fn sign_in(
         upstream_admin,
         env_admin,
     );
+    // Доступ новому человеку уже открыли в Хабе: второй раз здесь его не ждут. Пустые роли у того, кто тут был
+    // раньше, — решение здешнего администратора
+    if found.is_none() && ident.service_access && dalyhub::is_hub(st, &ident.issuer) {
+        roles.push(Role::Listener);
+    }
     if let Some(extra) = &intent.invite_roles {
         roles = parse_roles(&role_names(&[roles.as_slice(), extra.as_slice()].concat()));
     }

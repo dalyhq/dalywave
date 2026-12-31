@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE private_sessions SET ended_at = greatest(started_at, now())\n         WHERE user_id = $1 AND ended_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "87a4892bb34ecdca99826ae8e63abd6f47ecd7cc3c69500f499c23b0ff77f415"
+}

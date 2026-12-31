@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM hub_private",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "92badb0ff822ebf9beb69f247608816de3eaa977b4a9ec16ca71cd4de8acea79"
+}

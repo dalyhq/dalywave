@@ -1,7 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/protocol", "crates/server", "crates/taste", "crates/textmatch", "crates/transitions"]
-exclude = ["spikes"]
+# vendor — крейты DalyHub: их проверяют и правят в его репозитории
+exclude = ["spikes", "vendor"]
 
 [workspace.package]
 version = "0.2.0"
@@ -14,6 +15,8 @@ dalywave-protocol = { path = "crates/protocol" }
 dalywave-taste = { path = "crates/taste" }
 dalywave-textmatch = { path = "crates/textmatch" }
 dalywave-transitions = { path = "crates/transitions" }
+# Договоры моста с DalyHub: копия его крейта, обновляет `make hub-sync`
+dalyhub-protocol = { path = "vendor/dalyhub/protocol", features = ["openapi"] }
 
 aes-gcm = "0.10"
 anyhow = "1"
@@ -49,6 +52,8 @@ regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "http2"] }
 # Подписи id_token провайдеров OIDC: RS256/PS256, ES256/ES384, EdDSA (уже есть в сборке через rustls)
 ring = "0.17"
+# Свободное место на дисках сервера — для DalyHub
+rustix = { version = "1", features = ["fs", "param"] }
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

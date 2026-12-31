@@ -596,7 +596,7 @@ pub async fn account(State(st): State<AppState>, principal: Principal) -> AppRes
             let provider = st.provider_by_issuer(&r.issuer);
             LinkedIdentity {
                 id: r.id,
-                provider: provider.map(|p| p.config.id.clone()),
+                provider: provider.as_ref().map(|p| p.config.id.clone()),
                 title: users::provider_title(&st, &r.issuer),
                 icon: provider.and_then(|p| p.config.icon.clone()),
                 email: r.email,
@@ -606,7 +606,7 @@ pub async fn account(State(st): State<AppState>, principal: Principal) -> AppRes
         })
         .collect();
     let linkable = st
-        .oidc
+        .providers()
         .iter()
         .filter(|p| {
             !identities
@@ -798,7 +798,7 @@ pub async fn auth_overview(State(st): State<AppState>) -> AppResult<Json<AuthOve
     .fetch_all(&st.db)
     .await?;
     let providers = st
-        .oidc
+        .providers()
         .iter()
         .map(|p| {
             let c = &p.config;

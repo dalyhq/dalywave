@@ -141,6 +141,28 @@ Connect provider — Authentik, Keycloak, Pocket ID, Google and others — is ad
 `<DALYWAVE_PUBLIC_URL>/api/auth/oidc/<id>/callback` at the provider. Roles, invites and examples for
 each provider: [auth.md](auth.md).
 
+### DalyHub
+
+[DalyHub](https://github.com/dalyhq/DalyHub) is a home centre for DalyWave and its sibling services: one
+sign-in, shared friends and private session, your music on its home page, and a home computer that
+searches and downloads for the server. DalyWave works fully without it.
+
+Get a code in DalyHub (“Connect a service”) and enter it in **Admin → DalyHub**, or run
+
+```sh
+docker compose exec api dalywave-api pair https://hub.example.com PAIR-XXXX-XXXX
+```
+
+The running server picks the connection up by itself; `dalywave-api unpair` removes it. There is no client
+or redirect URI to register. Access for a new person is opened once, in DalyHub. If DalyHub cannot reach this server at its public address, add
+`--internal-url http://dalywave:8400`. If people used to sign in through another centre and are already in
+the hub, the same page offers to move them; music, playlists and roles stay, and
+`dalywave-api unpair --move-back` brings the former sign-in back to exactly those people.
+
+To set the connection at install time, use `DALYWAVE_HUB_URL` and `DALYWAVE_HUB_TOKEN` together with
+`DALYWAVE_OIDC_HUB_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` and `_NAME`. Such a connection is visible in the
+admin panel but can only be changed in `.env`.
+
 ## Optional modules
 
 All of them are set in `.env`, followed by `docker compose up -d`:

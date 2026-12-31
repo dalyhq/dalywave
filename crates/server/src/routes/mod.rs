@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod acquisitions;
 pub mod admin;
 pub mod admin_catalog;
+pub mod admin_hub;
 pub mod admin_library;
 pub mod admin_system;
 pub mod admin_users;
@@ -20,6 +21,8 @@ pub mod fetcher;
 pub mod files;
 pub mod friends;
 pub mod home;
+pub mod hub;
+pub mod hub_me;
 pub mod images;
 pub mod imports;
 pub mod info;
@@ -95,7 +98,7 @@ async fn method_not_allowed() -> AppError {
 /// события прослушивания, поток трека и волна — правом play, админка — admin. Человек без ролей получает
 /// 403 `no_access`, как требует экран «ждём доступа». Картинки открыты всем, WebSocket проверяет вход
 /// сам, `/api/fetcher/*` — только токен загрузчика `dwk_…` (право `downloader`), `/api/releases*` —
-/// только токен конвейера выпусков (`DALYWAVE_RELEASE_TOKEN`).
+/// только токен конвейера выпусков (`DALYWAVE_RELEASE_TOKEN`), `/api/hub/v1/*` — только токен моста DalyHub.
 pub fn router(state: AppState) -> Router {
     let admin = admin::routes()
         .merge(admin_system::routes())
@@ -109,6 +112,7 @@ pub fn router(state: AppState) -> Router {
         .merge(rewind::admin_routes())
         .merge(video::admin_routes())
         .merge(problems::admin_routes())
+        .merge(admin_hub::routes())
         .route_layer(from_fn_with_state(state.clone(), need(Permission::Admin)));
     let catalog = catalog::routes()
         .merge(wave::catalog_routes())
@@ -163,6 +167,10 @@ pub fn router(state: AppState) -> Router {
         // Отрывки встраиваемого плеера — без входа, как картинки
         .merge(embed::public_routes())
         .merge(ws::routes())
+        // Мост DalyHub: токен моста вместо входа
+        .merge(hub::routes())
+        // О Хабе спрашивает и тот, кто ещё ждёт доступа; телевизор — ещё до входа
+        .merge(hub_me::routes())
         // «Слушать вместе»: гости без аккаунта — свой токен `dwj_…`, проверка в каждом обработчике
         .merge(jam::guest_routes())
         .merge(catalog)

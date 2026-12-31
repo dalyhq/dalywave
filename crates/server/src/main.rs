@@ -1,7 +1,7 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::Context;
-use dalywave_server::{AppState, Config, boot, friends, problems, realtime};
+use dalywave_server::{AppState, Config, boot, dalyhub, friends, problems, realtime};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -27,10 +27,24 @@ async fn main() -> anyhow::Result<()> {
         );
         return Ok(());
     }
+    // `dalywave-api pair …` и `unpair` — подключить или отключить DalyHub без админки
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let command = match dalyhub::cli::parse(&args) {
+        Some(Ok(command)) => Some(command),
+        Some(Err(())) => {
+            eprintln!("{}", dalyhub::cli::HELP);
+            std::process::exit(2);
+        }
+        None => None,
+    };
     // Локально настройки лежат в .env в корне репозитория, на сервере их передаёт compose
     let _ = dotenvy::dotenv();
     // dalywave_api — сам бинарник (этот файл), dalywave_server — библиотека с обработчиками
-    boot::init_tracing("dalywave_api=info,dalywave_server=info,tower_http=info");
+    boot::init_tracing(if command.is_some() {
+        "warn"
+    } else {
+        "dalywave_api=info,dalywave_server=info,tower_http=info"
+    });
 
     let config = Config::from_env()?;
     let db = boot::connect(&config.database_url, 10).await?;
@@ -38,9 +52,19 @@ async fn main() -> anyhow::Result<()> {
 
     dalywave_server::features::set(config.features);
     let state = AppState::new(db, config)?;
+    state
+        .home
+        .reload(&state.db, &state.config.secret_key)
+        .await?;
+    if let Some(command) = command {
+        return dalyhub::cli::run(&state, command)
+            .await
+            .map_err(|e| anyhow::anyhow!("{e}"));
+    }
     tracing::info!(
         public_url = %state.config.public_url,
-        oidc = ?state.oidc.iter().map(|p| p.id()).collect::<Vec<_>>(),
+        hub = state.home.link().is_some(),
+        oidc = ?state.providers().iter().map(|p| p.id()).collect::<Vec<_>>(),
         local_auth = state.config.local_auth,
         apns = state.config.push.apns.is_some(),
         web_push = state.config.push.vapid.is_some(),
@@ -53,7 +77,10 @@ async fn main() -> anyhow::Result<()> {
         music_dirs = ?state.config.library.dirs,
         "configured"
     );
-    if state.oidc.is_empty() && !state.config.local_auth && state.config.admin_password.is_none() {
+    if state.providers().is_empty()
+        && !state.config.local_auth
+        && state.config.admin_password.is_none()
+    {
         tracing::warn!(
             "no way to sign in: set DALYWAVE_OIDC_*, DALYWAVE_LOCAL_AUTH=true or DALYWAVE_ADMIN_PASSWORD"
         );
@@ -73,6 +100,8 @@ async fn main() -> anyhow::Result<()> {
     // Общие друзья: кто на связи, узнаёт о новом запросе, не открывая страницы
     friends::spawn_rounds(state.clone());
     problems::spawn(state.clone());
+    // Очередь к DalyHub и перемены для него; без подключения ждёт
+    dalyhub::spawn(state.clone());
 
     let listener = TcpListener::bind(state.config.listen)
         .await

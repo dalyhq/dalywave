@@ -67,6 +67,11 @@ pub const HANDOFF: &str = "connect.handoff";
 /// Ссылка на оверлей для стрима создана заново (прежняя перестала работать) или выключена
 pub const OVERLAY_LINK: &str = "overlay.link";
 
+/// DalyHub: сервер подключён, люди переведены на его вход, подключение забыто
+pub const HUB_PAIRED: &str = "hub.paired";
+pub const HUB_MOVED: &str = "hub.moved";
+pub const HUB_UNPAIRED: &str = "hub.unpaired";
+
 pub async fn record(
     db: impl PgExecutor<'_>,
     actor: Option<Uuid>,

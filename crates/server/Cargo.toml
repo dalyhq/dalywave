@@ -19,6 +19,7 @@ dalywave-protocol.workspace = true
 dalywave-taste.workspace = true
 dalywave-textmatch.workspace = true
 dalywave-transitions.workspace = true
+dalyhub-protocol.workspace = true
 
 aes-gcm.workspace = true
 anyhow.workspace = true
@@ -45,6 +46,7 @@ p256.workspace = true
 regex.workspace = true
 reqwest.workspace = true
 ring.workspace = true
+rustix.workspace = true
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true

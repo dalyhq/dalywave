@@ -3,7 +3,10 @@
 
 use std::io::Read;
 
-use axum::http::{Method, StatusCode, header};
+use axum::{
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -109,11 +112,28 @@ async fn playlist_and_liked_export_formats(db: PgPool) {
     // Любимые — новые первыми
     let res = app.get("/api/export/liked?format=json", &me).await;
     assert_eq!(res.status, StatusCode::OK);
+    let whole = res.body["tracks"].clone();
     let liked = res.body["tracks"].as_array().unwrap();
     assert_eq!(liked.len(), 2);
     assert_eq!(liked[0]["id"], tracks[1].to_string());
     let res = app.get("/api/export/liked", &me).await;
     assert!(header_of(&res, header::CONTENT_DISPOSITION).contains("filename=\"liked.csv\""));
+
+    // Браузер просит сжатие: файл доходит целиком
+    let Auth::Cookie(cookie) = &me else {
+        unreachable!()
+    };
+    let req = Request::get("/api/export/liked?format=json")
+        .header(header::COOKIE, cookie)
+        .header(header::ACCEPT_ENCODING, "gzip");
+    let res = app.send(req.body(Body::empty()).unwrap()).await;
+    assert_eq!(header_of(&res, header::CONTENT_ENCODING), "gzip");
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(&res.bytes[..])
+        .read_to_string(&mut text)
+        .unwrap();
+    let zipped: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(zipped["tracks"], whole);
 
     // Права: чужой плейлист — 404, без входа — 401, архив списка — 400
     let bob = app.listener("bob").await;

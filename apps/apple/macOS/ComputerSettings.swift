@@ -9,6 +9,7 @@ final class Computer {
     var updates = JSON.null
     var discord = JSON.null
     var saver = JSON.null
+    var home = JSON.null
     @ObservationIgnored private weak var app: AppModel?
 
     func start(_ app: AppModel) {
@@ -22,7 +23,7 @@ final class Computer {
         Task { await load() }
     }
     func load() async {
-        for (name, path) in [("downloader.state", \Computer.downloader), ("trainer.state", \.trainer), ("updates.state", \.updates), ("discord.state", \.discord), ("screensaver.state", \.saver)] as [(String, ReferenceWritableKeyPath<Computer, JSON>)] {
+        for (name, path) in [("downloader.state", \Computer.downloader), ("trainer.state", \.trainer), ("updates.state", \.updates), ("discord.state", \.discord), ("screensaver.state", \.saver), ("home.state", \.home)] as [(String, ReferenceWritableKeyPath<Computer, JSON>)] {
             // Службы нет в этой сборке — раздела тоже нет
             self[keyPath: path] = (try? await app?.core.call(name)) ?? .null
         }
@@ -32,6 +33,7 @@ final class Computer {
         case "downloader.state": downloader = value
         case "trainer.state": trainer = value
         case "updates.state": updates = value
+        case "home.state": home = value
         case "updates.restart": AppDelegate.shared.quit(relaunch: value["relaunch"].bool == true)
         default: break
         }
@@ -60,6 +62,22 @@ final class Computer {
         default: return t(key + kind)
         }
     }
+
+    /// Домашний агент одной строкой: `components.shell.HomeAgent.*`.
+    var homeLine: String {
+        let key = "components.shell.HomeAgent.", hub = ["hub": "DalyHub"] // не имя дома: «Дом у озера не отвечает» — не о программе
+        switch home["phase"].string {
+        case "no-account": return t(key + "noAccount", hub)
+        case "connecting": return t(key + "state.connecting")
+        case "active": return home["through"].string.map { t(key + "state.through", ["app": $0]) } ?? t(key + "state.active")
+        case "standby": return home["primary"].string.map { t(key + "state.standby", ["name": $0, "hub": "DalyHub"]) } ?? t(key + "state.standbyUnknown", hub)
+        case "offline": return t(key + "state.offline", hub)
+        case "refused":
+            let why = ["unlinked": "unlinked", "broken": "unlinked", "replaced": "replaced", "old_agent": "oldAgent", "insecure": "insecure"][home["reason"].string ?? ""] ?? "other"
+            return t(key + "state.\(why)", hub)
+        default: return t(key + (home["foreign"].bool == true ? "foreign" : "about"), hub)
+        }
+    }
 }
 
 struct ComputerSettings: View {
@@ -71,6 +89,7 @@ struct ComputerSettings: View {
         Form {
             if computer.updates != .null { Section { update } }
             if computer.downloader != .null { Section(t(shell + "DownloaderSettings.titleMac")) { downloader } }
+            if computer.home != .null, computer.home["phase"].string != "no-hub" { homeAgent }
             if computer.trainer != .null {
                 Section(t(shell + "TrainerSettings.titleMac")) {
                     Toggle(isOn: Binding { computer.trainer["enabled"].bool ?? (computer.trainer["phase"].string != "off") } set: { computer.call("trainer.setEnabled", ["enabled": .bool($0)], into: \.trainer, failed: shell + "TrainerSettings.failed") }) {
@@ -125,6 +144,21 @@ struct ComputerSettings: View {
             }
             .buttonStyle(.soft)
         }
+    }
+
+    /// Один на компьютер и общий с DalyCinema: включили там — включён и здесь.
+    @ViewBuilder private var homeAgent: some View {
+        let h = computer.home, key = shell + "HomeAgent.", on = h["enabled"].bool == true, account = h["phase"].string != "no-account"
+        Section {
+            Toggle(isOn: Binding { on } set: { computer.call("home.setEnabled", ["enabled": .bool($0)], into: \.home, failed: key + "failed") }) {
+                Hinted(t(key + "switchMac"), computer.homeLine)
+            }
+            .disabled(!account)
+            if on {
+                Toggle(t(key + "homeNetwork"), isOn: Binding { h["homeNetwork"].bool == true } set: { computer.call("home.allow", ["homeNetwork": .bool($0)], into: \.home, failed: key + "failed") })
+                Toggle(t(key + "thisComputer"), isOn: Binding { h["thisComputer"].bool == true } set: { computer.call("home.allow", ["thisComputer": .bool($0)], into: \.home, failed: key + "failed") })
+            }
+        } header: { Text(t(key + "title")) } footer: { if on { Text(t(key + "accessNote")).font(.caption2).foregroundStyle(Ink.text3) } }
     }
 
     private var trainerLine: String? {

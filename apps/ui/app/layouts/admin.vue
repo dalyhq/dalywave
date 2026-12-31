@@ -18,6 +18,7 @@ const ALL_GROUPS: { key: string, title?: string, items: NavItem[] }[] = [
   { key: 'people', title: 'groupPeople', items: [
     { to: '/admin/users', key: 'users', icon: 'ph:users-three', count: 'waiting' },
     { to: '/admin/access', key: 'access', icon: 'ph:envelope-simple' },
+    { to: '/admin/hub', key: 'hub', icon: 'ph:house-line' },
   ] },
   { key: 'music', title: 'groupMusic', items: [
     { to: '/admin/catalog', key: 'catalog', icon: 'ph:vinyl-record' },

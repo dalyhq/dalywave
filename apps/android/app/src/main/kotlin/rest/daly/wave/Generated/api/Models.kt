@@ -102,6 +102,22 @@ enum class AcquisitionStatus(override val raw: String) : Raw {
     val userId: String = "",
 )
 
+@Serializable data class AgentComputer(
+    /** Владелец пустил запросы в домашнюю сеть */
+    val homeNetwork: Boolean? = null,
+    val name: String = "",
+    val online: Boolean = false,
+)
+
+/**
+ * `GET /api/bridge/agent/status?sub=`: кто сейчас готов сходить по адресу. По нему сервис решает, предлагать ли
+ * источник, которому нужен домашний агент, и не ждёт отказа от каждого запроса.
+ */
+@Serializable data class AgentReady(
+    val own: AgentComputer? = null,
+    val shared: AgentComputer? = null,
+)
+
 /** Страница альбома. */
 @Serializable data class AlbumDetail(
     val album: AlbumSummary,
@@ -1302,6 +1318,36 @@ enum class HookFrom(override val raw: String) : Raw {
     object S : RawSerializer<HookFrom>("HookFrom", entries, Unknown)
 }
 
+@Serializable data class HubCodeRequest(
+    /** Код авторизации, который телевизор получил от Хаба */
+    val code: String = "",
+    val codeVerifier: String = "",
+    /** Имя устройства в «Доступе» */
+    val name: String = "",
+    val platform: Platform = Platform.Unknown,
+)
+
+@Serializable data class HubComputer(
+    val hubUrl: String = "",
+    val machineId: String = "",
+    val sub: String = "",
+    /** Токен агента; показывается один раз */
+    val token: String = "",
+    val tunnelUrl: String = "",
+)
+
+@Serializable data class HubComputerRequest(
+    /** Постоянный номер установки: повторная привязка обновит компьютер, а не добавит второй */
+    val fingerprint: String = "",
+    val name: String = "",
+    val os: String = "",
+)
+
+@Serializable data class HubToken(
+    /** `dwd_…`; показывается один раз */
+    val token: String = "",
+)
+
 /** Картинка в трёх размерах. */
 @Serializable data class ImageSet(
     /** 1000×1000. */
@@ -1844,6 +1890,18 @@ enum class LyricsKind(override val raw: String) : Raw {
     val position: Double = 0.0,
     /** Позиции остальных треков пересчитаны: интерфейсу стоит перечитать плейлист. */
     val rebalanced: Boolean = false,
+)
+
+@Serializable data class MyHub(
+    /** Этот человек входит через Хаб */
+    val account: Boolean = false,
+    val agent: AgentReady? = null,
+    val connected: Boolean = false,
+    /** Как хозяин назвал дом */
+    val name: String? = null,
+    /** `sub` человека в Хабе: по нему приложение узнаёт, чей агент уже привязан на этом компьютере */
+    val sub: String? = null,
+    val url: String? = null,
 )
 
 /** Сеть, по которой играет устройство: качество тогда берётся из настроек слушателя. */

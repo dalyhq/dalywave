@@ -177,6 +177,16 @@ native-gen: ## модели API и токены для нативных прил
 native-stand: ## сервер на :8410 с вымышленной музыкой и людьми — для нативных приложений
 	cargo build -p dalywave-server --bins && tools/native/stand.sh up
 
+# Договоры моста и домашний агент живут в DalyHub (vendor/dalyhub/README.md): здесь — их копия
+HUB ?= ../Daly/DalyHub
+hub-sync: ## обновить копию крейтов DalyHub: make hub-sync [HUB=../Daly/DalyHub]
+	@test -d "$(HUB)/crates/protocol" || { echo "Нет $(HUB)/crates/protocol: укажите папку DalyHub — make hub-sync HUB=…"; exit 1; }
+	@for crate in protocol agent; do \
+	  [ -d "$(HUB)/crates/$$crate" ] || continue; \
+	  rsync -a --delete --exclude target --exclude .DS_Store "$(HUB)/crates/$$crate/" "vendor/dalyhub/$$crate/"; \
+	  echo "vendor/dalyhub/$$crate — из $(HUB)"; \
+	done
+
 sqlx-prepare: ## офлайн-данные запросов sqlx для сборки без базы
 	cargo sqlx prepare --workspace -- --all-targets
 
@@ -200,4 +210,4 @@ fmt: ## отформатировать код
 	@if [ -d apps/ui ]; then cd apps/ui && bun run lint --fix; fi
 	@if [ -d services/fetcher ]; then cd services/fetcher && uv run ruff format .; fi
 
-.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-sentry release-mac release-streamdeck release-android android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand sqlx-prepare test lint deploy fmt
+.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-sentry release-mac release-streamdeck release-android android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand hub-sync sqlx-prepare test lint deploy fmt

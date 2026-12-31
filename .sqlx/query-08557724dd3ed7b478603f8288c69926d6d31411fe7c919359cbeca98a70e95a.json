@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH want AS (SELECT * FROM unnest($1::uuid[], $2::uuid[]) AS w(playlist_id, track_id)),\n           list AS (\n               SELECT i.playlist_id, i.track_id, t.title,\n                      count(*) OVER (PARTITION BY i.playlist_id) AS total,\n                      row_number() OVER (PARTITION BY i.playlist_id ORDER BY i.position DESC, i.id DESC) - 1 AS after,\n                      COALESCE(sum(t.duration_ms) OVER (PARTITION BY i.playlist_id ORDER BY i.position DESC, i.id DESC\n                          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS after_ms\n               FROM playlist_items i JOIN tracks t ON t.id = i.track_id WHERE i.playlist_id = ANY($1)\n           )\n           SELECT DISTINCT ON (l.playlist_id) l.playlist_id AS \"list!\", l.title, l.after AS \"after!\",\n                  l.after_ms::bigint AS \"after_ms!\", l.total AS \"total!\"\n           FROM want w JOIN list l ON l.playlist_id = w.playlist_id AND l.track_id = w.track_id\n           ORDER BY l.playlist_id, l.after DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "list!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "playlist_items",
+            "name": "playlist_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tracks",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "after!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "after_ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "08557724dd3ed7b478603f8288c69926d6d31411fe7c919359cbeca98a70e95a"
+}

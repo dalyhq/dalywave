@@ -21,6 +21,7 @@ use axum::{
     routing::get,
 };
 use chrono::{DateTime, Utc};
+use dalyhub_protocol::bridge::{self, Build};
 use dalywave_protocol::ErrorBody;
 use semver::Version;
 use serde::Serialize;
@@ -210,6 +211,44 @@ async fn latest(st: &AppState) -> AppResult<Vec<(&'static Platform, Installer)>>
             Some((p, best))
         })
         .collect())
+}
+
+/// Приложения для страницы «Приложения» в DalyHub. Файл с этого сервера отдаётся только вошедшим, поэтому при равных
+/// версиях ссылка ведёт на открытый выпуск GitHub. Плагин Stream Deck Хаб не показывает.
+pub async fn builds(st: &AppState) -> Vec<Build> {
+    let mut stored = installers(st).await.unwrap_or_default();
+    let assets = st.app_releases.assets().await;
+    PLATFORMS
+        .iter()
+        .filter_map(|p| {
+            let (platform, system) = match p.slug {
+                "mac" => (bridge::Platform::Mac, "macOS"),
+                "mac-intel" => (bridge::Platform::Mac, "Intel, macOS"),
+                "windows" => (bridge::Platform::Windows, "Windows"),
+                "android" => (bridge::Platform::Android, "Android"),
+                _ => return None,
+            };
+            let own = stored.remove(&(p.target.to_string(), p.arch.to_string()));
+            let best = match (own, github_installer(p, &assets)) {
+                (Some(own), Some(github)) if github.version >= own.version => github,
+                (Some(own), _) => own,
+                (None, github) => github?,
+            };
+            Some(Build {
+                platform,
+                url: match &best.file {
+                    File::Stored(_) => {
+                        format!("{}/api/downloads/{}/latest", st.config.public_url, p.slug)
+                    }
+                    File::Github { url, .. } => url.clone(),
+                },
+                version: Some(best.version.to_string()),
+                size_bytes: u64::try_from(best.size).ok(),
+                store: None,
+                needs: Some(format!("{system} {}", min_os(p, &best.version))),
+            })
+        })
+        .collect()
 }
 
 /// Самый новый выпуск с установщиком у каждой пары (платформа, архитектура).

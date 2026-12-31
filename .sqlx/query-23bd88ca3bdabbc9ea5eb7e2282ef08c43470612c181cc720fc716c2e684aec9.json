@@ -1,0 +1,122 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT url, base, name, issuer, client_id, client_secret, token, address, paired_at FROM hub",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "base",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "base"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "issuer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "issuer"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "client_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "client_secret",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "client_secret"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "token",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "token"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "address",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "address"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "paired_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "hub",
+            "name": "paired_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "23bd88ca3bdabbc9ea5eb7e2282ef08c43470612c181cc720fc716c2e684aec9"
+}

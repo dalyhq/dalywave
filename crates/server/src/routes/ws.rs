@@ -153,6 +153,7 @@ async fn connection(st: AppState, mut principal: Principal, socket: WebSocket) {
     let (mut sink, mut stream) = socket.split();
     let mut events = st.hub.subscribe();
     let mut stopping = st.hub.stopping();
+    let mut ended = st.hub.sessions_ended();
     let hello = ServerEvent::Hello(Hello {
         session_id: principal.session_id,
         user_id: principal.user.id,
@@ -175,6 +176,14 @@ async fn connection(st: AppState, mut principal: Principal, socket: WebSocket) {
     presence.tick().await;
     loop {
         let outgoing: Option<Message> = tokio::select! {
+            gone = ended.recv() => {
+                if gone.is_ok_and(|user| user != principal.user.id) || recheck(&st, &mut principal).await {
+                    None
+                } else {
+                    let _ = sink.send(close(CLOSE_SESSION, "session ended")).await;
+                    break;
+                }
+            }
             incoming = stream.next() => match incoming {
                 Some(Ok(Message::Text(body))) => {
                     last_seen = Instant::now();

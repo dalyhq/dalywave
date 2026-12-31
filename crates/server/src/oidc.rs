@@ -130,6 +130,11 @@ pub struct Identity {
     pub avatar_url: Option<String>,
     /// Значения claim ролей или групп из настроек провайдера (`roles`, `groups`…)
     pub roles: Vec<String>,
+    /// Приватная сессия, общая для всех сервисов: присылает только DalyHub
+    pub private_session: Option<bool>,
+    /// DalyHub открыл человеку этот сервис: claim `service_role` — `member` или `admin`. Прислать его может любой
+    /// провайдер, поэтому верим только подключённому Хабу (`users::sign_in`)
+    pub service_access: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -145,6 +150,8 @@ type Cached<T> = RwLock<Option<(Instant, Arc<T>)>>;
 
 pub struct Oidc {
     pub config: OidcConfig,
+    /// Адрес, по которому провайдера видит сервер, если он не тот, что у людей: соседний контейнер
+    base: Option<String>,
     http: reqwest::Client,
     discovery: Cached<Discovery>,
     keys: Cached<Vec<Jwk>>,
@@ -161,10 +168,21 @@ impl Oidc {
     pub fn new(config: OidcConfig, http: reqwest::Client) -> Self {
         Self {
             config,
+            base: None,
             http,
             discovery: RwLock::new(None),
             keys: RwLock::new(None),
         }
+    }
+
+    /// Сервер ходит к провайдеру по другому адресу; людей по-прежнему отправляет на issuer.
+    pub fn via(mut self, base: Option<String>) -> Self {
+        self.base = base.filter(|b| *b != self.config.issuer);
+        self
+    }
+
+    pub fn base(&self) -> &str {
+        self.base.as_deref().unwrap_or(&self.config.issuer)
     }
 
     pub fn id(&self) -> &str {
@@ -178,8 +196,8 @@ impl Oidc {
         {
             return Ok(doc.clone());
         }
-        let url = format!("{}/.well-known/openid-configuration", self.config.issuer);
-        let doc: Discovery = serde_json::from_value(self.get_json(&url, None).await?)
+        let url = format!("{}/.well-known/openid-configuration", self.base());
+        let mut doc: Discovery = serde_json::from_value(self.get_json(&url, None).await?)
             .context("bad discovery document")?;
         // OIDC Discovery 4.3: документ должен принадлежать тому же issuer, что настроен у нас
         ensure!(
@@ -188,6 +206,17 @@ impl Oidc {
             doc.issuer,
             self.config.issuer
         );
+        if let Some(base) = &self.base {
+            let near = |url: &mut String| {
+                if let Some(path) = url.strip_prefix(&self.config.issuer) {
+                    *url = format!("{base}{path}");
+                }
+            };
+            near(&mut doc.token_endpoint);
+            near(&mut doc.jwks_uri);
+            doc.userinfo_endpoint.iter_mut().for_each(near);
+            doc.friends_endpoint.iter_mut().for_each(near);
+        }
         let doc = Arc::new(doc);
         *self.discovery.write().await = Some((Instant::now(), doc.clone()));
         Ok(doc)
@@ -242,13 +271,14 @@ impl Oidc {
     }
 
     /// Меняет код на токены (только здесь, на сервере), проверяет id_token и собирает профиль.
-    /// Claim ролей берётся из id_token, а если его там нет — из userinfo.
+    /// Claim ролей берётся из id_token, а если его там нет — из userinfo. `nonce` — `None` только у входа
+    /// телевизора: код ему отдал сам Хаб, браузера, которому подменили бы ответ, там нет.
     pub async fn exchange(
         &self,
         code: &str,
         verifier: &str,
         redirect_uri: &str,
-        nonce: &str,
+        nonce: Option<&str>,
     ) -> Result<Identity, OidcError> {
         let doc = self.discovery().await?;
         let tokens = self.redeem(&doc, code, verifier, redirect_uri).await?;
@@ -256,9 +286,11 @@ impl Oidc {
             .as_str()
             .context("no id_token in the token response")?;
         let claims = self.verify(id_token, &doc).await?;
-        let token_nonce = claims.get("nonce").and_then(Value::as_str).unwrap_or("");
-        if !secrets_match(token_nonce, nonce) {
-            return Err(OidcError::Nonce);
+        if let Some(nonce) = nonce {
+            let token_nonce = claims.get("nonce").and_then(Value::as_str).unwrap_or("");
+            if !secrets_match(token_nonce, nonce) {
+                return Err(OidcError::Nonce);
+            }
         }
         let claim = self.config.admin_claim.as_deref();
         let mut identity = identity(&doc.issuer, &claims, claim)?;
@@ -438,6 +470,10 @@ impl Oidc {
         {
             identity.roles = found;
         }
+        if identity.private_session.is_none() {
+            identity.private_session = info.get("private_session").and_then(Value::as_bool);
+        }
+        identity.service_access |= service_access(info);
         if identity.email.is_none() {
             identity.email = text(info.get("email"));
             identity.email_verified = flag(info.get("email_verified"));
@@ -774,7 +810,16 @@ fn identity(
         roles: roles_claim
             .and_then(|claim| roles(lookup(c, claim)))
             .unwrap_or_default(),
+        private_session: c.get("private_session").and_then(Value::as_bool),
+        service_access: service_access(c),
     })
+}
+
+fn service_access(c: &Map<String, Value>) -> bool {
+    matches!(
+        c.get("service_role").and_then(Value::as_str),
+        Some("member" | "admin")
+    )
 }
 
 #[cfg(test)]

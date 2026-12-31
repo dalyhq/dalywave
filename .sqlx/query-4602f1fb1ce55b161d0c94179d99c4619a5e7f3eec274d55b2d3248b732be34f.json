@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO hub (url, base, name, service_id, issuer, client_id, client_secret, friends_endpoint, token, address)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n         ON CONFLICT (one) DO UPDATE SET url = $1, base = $2, name = $3, service_id = $4, issuer = $5, client_id = $6,\n             client_secret = $7, friends_endpoint = $8, token = $9, address = $10, paired_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bytea",
+        "Text",
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4602f1fb1ce55b161d0c94179d99c4619a5e7f3eec274d55b2d3248b732be34f"
+}

@@ -14,7 +14,7 @@ const lang = useLang()
 const { t } = useScopedI18n('pages.admin.log')
 useHead({ title: () => t('title') })
 
-const GROUPS = ['auth.', 'user.', 'session.', 'lane.', 'job.', 'downloader.', 'acquisition.', 'recording.', 'source.', 'reco.', 'settings.'] as const
+const GROUPS = ['auth.', 'user.', 'session.', 'lane.', 'job.', 'downloader.', 'acquisition.', 'recording.', 'source.', 'reco.', 'settings.', 'hub.'] as const
 const kind = ref<string>(typeof route.query.kind === 'string' ? route.query.kind : '')
 const actor = ref<string>(typeof route.query.actor === 'string' ? route.query.actor : '')
 const users = ref<AdminUser[]>([])
@@ -80,7 +80,7 @@ const KNOWN = new Set([
   'auth.sign_in', 'auth.sign_in_failed', 'auth.sign_in_denied', 'auth.logout', 'auth.app_code_reused', 'user.created', 'user.roles_changed',
   'user.disabled', 'user.enabled', 'session.revoked', 'job.retried', 'job.cancelled', 'lane.changed', 'downloader.created', 'downloader.revoked',
   'acquisition.resolved', 'reco.settings_changed', 'reco.run', 'settings.changed', 'recording.reacquire', 'source.check', 'device.created',
-  'recording.reported', 'clip.chosen', 'problem.resolved',
+  'recording.reported', 'clip.chosen', 'problem.resolved', 'hub.paired', 'hub.moved', 'hub.unpaired',
 ])
 const kindLabel = (k: string) => (KNOWN.has(k) ? t(`kind.${k.replace('.', '_')}`) : k)
 const BAD = new Set(['auth.sign_in_failed', 'auth.sign_in_denied', 'auth.app_code_reused'])
@@ -89,7 +89,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 function details(e: AuditEvent) {
   const p = e.payload as Record<string, unknown>
   const parts: string[] = []
-  if (typeof p.via === 'string') parts.push(p.via === 'password' ? t('d.password') : p.via === 'oidc' ? 'daly.rest' : String(p.via))
+  if (typeof p.via === 'string') parts.push(p.via === 'password' ? t('d.password') : p.via === 'oidc' ? t('d.oidc') : String(p.via))
   if (Array.isArray(p.to)) parts.push(`${(Array.isArray(p.from) && p.from.join(', ')) || t('d.noRoles')} → ${p.to.join(', ') || t('d.noRoles')}`)
   else if (Array.isArray(p.roles)) parts.push(p.roles.join(', ') || t('d.noRoles'))
   if (p.reason === 'provider') parts.push(t('d.byProvider'))
@@ -108,6 +108,8 @@ function details(e: AuditEvent) {
   if (typeof p.kind === 'string' && e.kind.startsWith('job.')) parts.push(p.kind)
   if (typeof p.action === 'string') parts.push(t(`d.action.${p.action}`))
   if (typeof p.url === 'string') parts.push(p.url)
+  if (typeof p.moved === 'number') parts.push(t('d.moved', { n: p.moved }))
+  if (typeof p.movedBack === 'number' && p.movedBack) parts.push(t('d.movedBack', { n: p.movedBack }))
   if (typeof p.queued === 'number') parts.push(t('d.queued', { n: p.queued }))
   if (e.kind === 'reco.run' && e.subject) parts.push(e.subject)
   if (typeof p.ip === 'string') parts.push(p.ip)

@@ -1,0 +1,4 @@
+# Своё рабочее пространство: крейты собираются как в DalyHub, а не по правилам этого проекта
+[workspace]
+resolver = "3"
+members = ["agent", "protocol"]

@@ -17,6 +17,7 @@ pub mod config;
 pub mod connect;
 pub mod crypto;
 pub mod cursor;
+pub mod dalyhub;
 pub mod deezer;
 pub mod devices;
 pub mod downloaders;

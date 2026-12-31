@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT max(last_active_at) FROM wave_sessions WHERE user_id = $1) AS wave_at,\n                  (SELECT max(created_at) FROM liked_tracks WHERE user_id = $1) AS liked_at,\n                  (SELECT max(started_at) FROM play_events WHERE user_id = $1) AS played_at,\n                  (SELECT t.id FROM play_events p JOIN tracks t ON t.id = p.track_id\n                   WHERE p.user_id = $1 AND p.wave_session_id IS NOT NULL\n                   ORDER BY p.started_at DESC LIMIT 1) AS track",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wave_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "liked_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "played_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "track",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e0f911bb495069371b6340ad2cb6e4d1eb00a9b910c9ef07c3bc4dd0a5a75820"
+}

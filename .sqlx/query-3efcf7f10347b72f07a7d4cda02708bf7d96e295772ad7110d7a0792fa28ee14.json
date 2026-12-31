@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT al.title, a.name AS artist FROM albums al JOIN artists a ON a.id = al.artist_id\n         WHERE al.id IN (SELECT r.album_id FROM followed_artists f\n                         JOIN artist_releases r ON r.artist_id = f.artist_id WHERE f.user_id = $1)\n           AND al.release_date >= current_date - 7 AND al.release_date <= current_date\n           AND NOT EXISTS (SELECT 1 FROM blocked_items b\n                           WHERE b.user_id = $1 AND b.kind = 'artist' AND b.ref_id = al.artist_id)\n         ORDER BY al.release_date DESC, al.id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "artist",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "artists",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "3efcf7f10347b72f07a7d4cda02708bf7d96e295772ad7110d7a0792fa28ee14"
+}

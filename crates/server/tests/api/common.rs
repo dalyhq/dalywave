@@ -85,6 +85,7 @@ pub fn config() -> Config {
             ..AppsConfig::default()
         },
         problems: None,
+        hub: None,
         release_token: None,
         // push — без каналов: тесты уведомлений ставят свои поддельные APNs и службу Web Push
         push: Default::default(),
@@ -337,7 +338,7 @@ impl TestApp {
 
     /// Полный вход через «daly.rest». Возвращает cookie `dw_session=…`.
     pub async fn login(&self, person: &Person) -> String {
-        let (url, cookie) = self.start("/api/auth/oidc/start").await;
+        let (url, cookie) = self.start("/api/auth/oidc/dalyrest/start").await;
         let (code, state) = self.provider.approve(&url, person);
         let res = self.callback(&code, &state, Some(&cookie)).await;
         assert_eq!(res.status, StatusCode::FOUND);

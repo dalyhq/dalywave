@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ((SELECT COALESCE(sum(size_bytes), 0) FROM audio_files WHERE source <> 'local')\n                 + (SELECT COALESCE(sum(cover_bytes), 0) FROM albums)\n                 + (SELECT COALESCE(sum(picture_bytes), 0) FROM artists))::bigint AS \"sum!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sum!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "be510750454da9cd68cd83389024121c076b2afa8991256045f486e6503db43a"
+}

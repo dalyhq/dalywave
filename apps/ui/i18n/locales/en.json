@@ -572,7 +572,8 @@
       "backups": "Backups",
       "releases": "Releases",
       "problems": "Problems",
-      "search": "Search"
+      "search": "Search",
+      "hub": "DalyHub"
     },
     "failed": "Didn't load",
     "retry": "Retry",
@@ -2016,6 +2017,31 @@
         "log": "Log",
         "failed": "That didn't work — try again"
       },
+      "HomeAgent": {
+        "title": "Home agent",
+        "switchMac": "Run on this Mac",
+        "switchPc": "Run on this PC",
+        "about": "{hub} will open source sites from your home address",
+        "noAccount": "First sign in to DalyWave with {hub}",
+        "foreign": "Someone else turned it on here. Turn it on to make this computer yours",
+        "state": {
+          "connecting": "Connecting…",
+          "active": "Online",
+          "through": "Online, running in {app}",
+          "standby": "“{name}” is the main computer. Change it in {hub}",
+          "standbyUnknown": "Another computer is the main one. Change it in {hub}",
+          "offline": "{hub} isn’t responding. It will reconnect on its own",
+          "unlinked": "This computer was unlinked. Turn it on again",
+          "replaced": "This computer is already connected from somewhere else",
+          "oldAgent": "Update DalyWave",
+          "insecure": "{hub} needs an https address",
+          "other": "{hub} didn’t accept this computer"
+        },
+        "homeNetwork": "Allow access to the home network",
+        "thisComputer": "Allow access to programs on this computer",
+        "accessNote": "Only needed if the source runs at your home",
+        "failed": "That didn’t work — try again"
+      },
       "TrainerSettings": {
         "titleMac": "Recommendations on this Mac",
         "titlePc": "Recommendations on this PC",
@@ -2611,7 +2637,8 @@
           "recording": "Catalog",
           "source": "Download tests",
           "reco": "Recommendations",
-          "settings": "Settings"
+          "settings": "Settings",
+          "hub": "DalyHub"
         },
         "kind": {
           "auth_sign_in": "Sign-in",
@@ -2638,18 +2665,24 @@
           "clip_chosen": "Video chosen by hand",
           "problem_resolved": "Problem resolved",
           "source_check": "Download test",
-          "device_created": "New device"
+          "device_created": "New device",
+          "hub_paired": "DalyHub connected",
+          "hub_moved": "People moved to DalyHub",
+          "hub_unpaired": "DalyHub disconnected"
         },
         "d": {
           "password": "password",
+          "oidc": "via the sign-in service",
           "noRoles": "no roles",
-          "byProvider": "via daly.rest",
+          "byProvider": "by the sign-in service",
           "paused": "paused",
           "resumed": "resumed",
           "always": "around the clock",
           "concurrency": "{n} at once",
           "interval": "{s} s pause",
           "queued": "jobs: {n}",
+          "moved": "people: {n}",
+          "movedBack": "people moved back: {n}",
           "action": {
             "choose": "video chosen",
             "url": "from a link",
@@ -3291,6 +3324,59 @@
             "linkTitle": "Sign-in link",
             "linkText": "Pass it on: {name} sets a password and signs in. One-time link, valid for 48 hours"
           }
+        }
+      },
+      "hub": {
+        "title": "DalyHub",
+        "lead": "One sign-in, shared friends and a home computer for every service at home. DalyHub gives you the code under “Connect a service”.",
+        "again": "DalyHub no longer recognizes this server. Get a new code there and connect again.",
+        "url": "DalyHub address",
+        "urlPlaceholder": "hub.example.com",
+        "code": "Connection code",
+        "pair": "Connect",
+        "paired": "Connected: {name}",
+        "unpaired": "DalyHub disconnected",
+        "unpair": "Disconnect",
+        "state": {
+          "ok": "Online",
+          "silent": "Not responding",
+          "denied": "Connection revoked"
+        },
+        "seen": "Last contact {when}",
+        "env": "The connection is set in the server environment variables and can only be changed there.",
+        "computer": {
+          "title": "Home computer for the server",
+          "unknown": "DalyHub did not answer",
+          "none": "Not chosen",
+          "online": "on",
+          "offline": "off"
+        },
+        "former": {
+          "known": "{known} of {n} person who signed in through {from} is already in the hub. Move them? | {known} of {n} people who signed in through {from} are already in the hub. Move them?",
+          "unknown": "{n} person signs in through {from} | {n} people sign in through {from}",
+          "none": "{n} person signs in through {from} and is not in the hub yet | {n} people sign in through {from} and are not in the hub yet"
+        },
+        "move": "Move",
+        "moved": "Moved: {n}",
+        "left": "stayed: {n}",
+        "conflicts": "already have a second account: {n}",
+        "movedFrom": "Moved from {from}: {n}",
+        "leave": {
+          "title": "Disconnect DalyHub?",
+          "text": "Signing in through it will stop working until you connect again. Music, playlists and open sessions stay.",
+          "back": "Bring back sign-in through the former centre",
+          "stuck": "The people you moved will not be able to sign in again",
+          "cancel": "Cancel"
+        },
+        "errors": {
+          "bad_url": "Check the address: it starts with https://. Plain http works only inside the home network",
+          "bad_code": "The code is wrong or expired. Get a new one in DalyHub",
+          "hub_unreachable": "DalyHub does not respond at this address",
+          "hub_by_env": "The connection is set in the server environment variables",
+          "too_many_requests": "Too many attempts. Wait a minute",
+          "hub_too_old": "This DalyHub cannot move people yet: update it",
+          "no_hub": "The server is no longer connected to DalyHub. Refresh the page",
+          "unknown": "That did not work. Try again"
         }
       }
     },

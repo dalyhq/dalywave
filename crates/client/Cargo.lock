@@ -66,6 +66,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
 
 [[package]]
+name = "anyhow"
+version = "1.0.105"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
+
+[[package]]
 name = "apple-native-keyring-store"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -739,6 +745,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "daly-agent"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "dalyhub-protocol",
+ "futures-util",
+ "getrandom 0.4.3",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "url",
+ "uuid 1.29.2",
+]
+
+[[package]]
+name = "dalyhub-protocol"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "chrono",
+ "serde",
+ "uuid 1.29.2",
+]
+
+[[package]]
 name = "dalywave-app"
 version = "0.1.0"
 dependencies = [
@@ -816,6 +850,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "crossbeam-channel",
+ "daly-agent",
  "dalywave-audio",
  "dalywave-taste",
  "discord-rich-presence",
@@ -833,6 +868,7 @@ dependencies = [
  "tar",
  "tempfile",
  "tokio",
+ "uuid 1.29.2",
  "windows-sys 0.61.2",
 ]
 
@@ -2941,6 +2977,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3758,6 +3800,7 @@ dependencies = [
  "getrandom 0.4.3",
  "js-sys",
  "serde_core",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 

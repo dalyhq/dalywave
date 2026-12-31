@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT subject AS \"s!\" FROM user_identities WHERE rtrim(issuer, '/') = $1\n           UNION SELECT subject FROM users WHERE rtrim(issuer, '/') = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a089c89257cbc513fcb5cd532d767dcc8a3d18673d0894a19958590ab29f3504"
+}

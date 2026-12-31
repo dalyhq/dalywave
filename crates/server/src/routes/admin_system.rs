@@ -64,6 +64,8 @@ const KNOWN: &[(&str, SettingsSection, bool)] = &[
     ("OIDC_ICON", S::SignIn, false),
     ("OIDC_ADMIN_ROLES", S::SignIn, false),
     ("OIDC_PROVIDERS", S::SignIn, false),
+    ("HUB_URL", S::SignIn, false),
+    ("HUB_TOKEN", S::SignIn, true),
     ("DEEZER", S::Music, false),
     ("DEEZER_URL", S::Music, false),
     ("DOWNLOADER", S::Music, false),
@@ -409,7 +411,7 @@ pub async fn health(State(st): State<AppState>) -> AppResult<Json<AdminHealth>> 
 // ───────────── Резервные копии ─────────────
 
 /// Папка с дампами базы (`DALYWAVE_BACKUP_DIR`; в проде — том контейнера backup).
-fn backup_dir() -> Option<PathBuf> {
+pub fn backup_dir() -> Option<PathBuf> {
     std::env::var("DALYWAVE_BACKUP_DIR")
         .ok()
         .map(|v| v.trim().to_string())

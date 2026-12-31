@@ -25,7 +25,7 @@ use crate::{
 };
 
 /// Больше Deezer не отдаёт: всё крупнее — не обложка
-const MAX_IMAGE_BYTES: usize = 15 * 1024 * 1024;
+pub const MAX_IMAGE_BYTES: usize = 15 * 1024 * 1024;
 
 /// Обработчики воркера. Задачи `acquire` воркер выполняет сам, только если включён серверный fetcher.
 pub fn registry(fetcher: &FetcherConfig) -> Registry {

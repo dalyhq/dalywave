@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use dalywave_protocol::{
     connect::{ONLINE_WINDOW_SECS, PlaybackState},
     events::ContextType,
@@ -157,6 +157,31 @@ pub async fn privacy(db: &PgPool, user: Uuid) -> Result<Privacy, sqlx::Error> {
     })
 }
 
+/// Приватная сессия: заканчивает идущую и, если есть `until`, начинает новую с этой минуты.
+pub async fn set_private(
+    conn: &mut sqlx::PgConnection,
+    user: Uuid,
+    until: Option<DateTime<Utc>>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE private_sessions SET ended_at = greatest(started_at, now())
+         WHERE user_id = $1 AND ended_at > now()",
+        user
+    )
+    .execute(&mut *conn)
+    .await?;
+    if let Some(until) = until {
+        sqlx::query!(
+            "INSERT INTO private_sessions (user_id, ended_at) VALUES ($1, $2)",
+            user,
+            until
+        )
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
 /// Видно ли друзьям, что человек слушает сейчас.
 pub async fn sharing(db: &PgPool, user: Uuid) -> Result<bool, sqlx::Error> {
     let p = privacy(db, user).await?;
@@ -241,7 +266,7 @@ async fn visible_context(
 }
 
 /// Открытое «Слушать вместе» человека: код ссылки.
-async fn jam_code(db: &PgPool, user: Uuid) -> Result<Option<String>, sqlx::Error> {
+pub async fn jam_code(db: &PgPool, user: Uuid) -> Result<Option<String>, sqlx::Error> {
     sqlx::query_scalar!(
         "SELECT code FROM jam_sessions
          WHERE user_id = $1 AND ended_at IS NULL AND last_activity_at > now() - make_interval(hours => $2)",
@@ -253,7 +278,7 @@ async fn jam_code(db: &PgPool, user: Uuid) -> Result<Option<String>, sqlx::Error
 }
 
 /// Играет прямо сейчас: снимок «играет» от активного устройства, которое на связи.
-async fn now_playing(db: &PgPool, user: Uuid) -> AppResult<Option<PlaybackState>> {
+pub async fn now_playing(db: &PgPool, user: Uuid) -> AppResult<Option<PlaybackState>> {
     let (active, state) = connect::playback(db, user).await?;
     let (Some(active), Some(state)) = (active, state) else {
         return Ok(None);

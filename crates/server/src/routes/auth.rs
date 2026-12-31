@@ -38,7 +38,7 @@ use crate::{
     accounts, audit,
     auth::{self, Principal, permissions},
     crypto::{pkce_challenge, random_token, secrets_match, sha256, valid_pkce},
-    devices,
+    dalyhub, devices,
     error::{AppError, AppResult, bad},
     extract::{Json, Path, Query},
     friends,
@@ -175,7 +175,7 @@ pub fn app_redirect_allowed(uri: &str) -> bool {
         && url.password().is_none()
 }
 
-fn user_agent(headers: &HeaderMap) -> Option<&str> {
+pub(crate) fn user_agent(headers: &HeaderMap) -> Option<&str> {
     headers
         .get(header::USER_AGENT)
         .and_then(|v| v.to_str().ok())
@@ -229,7 +229,7 @@ fn private_cookie(st: &AppState, name: &'static str, value: String) -> Cookie<'s
     responses((status = 200, description = "Какие способы входа включены", body = AuthProviders)),
 )]
 pub async fn providers(State(st): State<AppState>) -> AppResult<Json<AuthProviders>> {
-    let list: Vec<OidcProvider> = st.oidc.iter().map(|p| provider_view(p)).collect();
+    let list: Vec<OidcProvider> = st.providers().iter().map(|p| provider_view(p)).collect();
     let setup = st.config.local_auth && accounts::first_run(&st.db).await?;
     Ok(Json(AuthProviders {
         oidc: list.first().cloned(),
@@ -260,7 +260,7 @@ pub async fn oidc_start(
     jar: PrivateCookieJar,
     Query(q): Query<OidcStartQuery>,
 ) -> AppResult<(PrivateCookieJar, Response)> {
-    let provider = st.oidc.first().cloned().ok_or(AppError::NotFound)?;
+    let provider = st.providers().first().cloned().ok_or(AppError::NotFound)?;
     start(&st, &headers, jar, provider, q).await
 }
 
@@ -284,7 +284,7 @@ pub async fn provider_start(
     Path(provider): Path<String>,
     Query(q): Query<OidcStartQuery>,
 ) -> AppResult<(PrivateCookieJar, Response)> {
-    let provider = st.provider(&provider).cloned().ok_or(AppError::NotFound)?;
+    let provider = st.provider(&provider).ok_or(AppError::NotFound)?;
     start(&st, &headers, jar, provider, q).await
 }
 
@@ -671,11 +671,11 @@ async fn sign_in(
     }
     // Вход, начатый прежней версией, шёл через daly.rest — первого провайдера со старым адресом
     let oidc = if pending.provider.is_empty() {
-        st.oidc.iter().find(|p| p.config.legacy_callback)
+        let all = st.providers();
+        all.iter().find(|p| p.config.legacy_callback).cloned()
     } else {
         st.provider(&pending.provider)
     }
-    .cloned()
     .ok_or(Fail::Provider)?;
     // Возврат пришёл на адрес другого провайдера: так не бывает, если ответ не подменили
     let path_ok = match path_provider {
@@ -704,7 +704,7 @@ async fn sign_in(
             code,
             &pending.verifier,
             &st.config.oidc_redirect_uri(&oidc.config),
-            &pending.nonce,
+            Some(&pending.nonce),
         )
         .await
         .map_err(|e| match e {
@@ -744,6 +744,7 @@ async fn sign_in(
         link_to: pending.link,
         invite_roles: invite.as_ref().map(|i| i.roles.clone()),
     };
+    let private = identity.private_session;
     let user = users::sign_in(st, &oidc.config, identity, intent)
         .await
         .map_err(|e| match e {
@@ -774,6 +775,7 @@ async fn sign_in(
         }
         return Err(Fail::Disabled);
     }
+    dalyhub::signed_in(st, &oidc.config.issuer, user.id, private).await;
     friends::signed_in(st, user.id);
     Ok((user, oidc.id().to_string()))
 }
@@ -1063,7 +1065,8 @@ pub async fn app_start(
     let Some(platform) = q.platform else {
         return Ok((jar, reject("invalid_request", "platform is required")));
     };
-    if st.oidc.is_empty() && !st.config.local_auth && st.config.demo_account.is_none() {
+    let providers = st.providers();
+    if providers.is_empty() && !st.config.local_auth && st.config.demo_account.is_none() {
         return Ok((
             jar,
             reject("provider", "sign-in provider is not configured"),
@@ -1117,7 +1120,7 @@ pub async fn app_start(
         );
     }
     // Способ входа один — провайдер: сразу к нему, как раньше
-    if let ([provider], false) = (&st.oidc[..], st.config.local_auth) {
+    if let ([provider], false) = (&providers[..], st.config.local_auth) {
         let intent = Begin {
             next: "/".into(),
             app: Some(id),

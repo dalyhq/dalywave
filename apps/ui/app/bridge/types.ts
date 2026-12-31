@@ -30,6 +30,7 @@ import type {
   FriendList, FriendProfile, FriendRequestResult, InviteLink, PeopleList, PersonCard, Privacy, PrivacyPatch, PlaylistInvite,
   DescribeBrief, DescribePreview, DescribedPlaylist, SaveDescribed,
   AlbumMotion, TrackClip, ClipView, ClipChoice, ClipReportList, NewFailure, NewProblem, ProblemList,
+  HubStatus, HubPairRequest, HubMoveResult,
   AppDownloads,
   ConnectDevicePatch, ConnectDevices,
 } from '~/api/types'
@@ -1079,6 +1080,13 @@ export interface Bridge {
     /** Снимок экрана из сообщения — адрес для `<img>`; убрать — `URL.revokeObjectURL` */
     problemShot(id: string): Promise<string>
     resolveProblem(id: string): Promise<void>
+    /** DalyHub: подключение, люди прежних центров входа, домашний компьютер */
+    hub(): Promise<HubStatus>
+    pairHub(request: HubPairRequest): Promise<HubStatus>
+    /** Перенести людей с прежнего центра входа: кого Хаб знает */
+    moveToHub(from: string): Promise<HubMoveResult>
+    /** Отключить; `moveBack` — вернуть перенесённых на прежний вход */
+    unpairHub(moveBack: boolean): Promise<void>
     sources(): Promise<Sources>
     checkDownload(trackId?: string): Promise<AdminAcquisition>
     createDownloader(name: string): Promise<DownloaderToken>

@@ -511,28 +511,12 @@ pub async fn update_privacy(
         .await?;
     }
     if let Some(mode) = patch.private_session {
-        // Идущая сессия заканчивается сейчас; новая начинается с этой минуты
-        sqlx::query!(
-            "UPDATE private_sessions SET ended_at = greatest(started_at, now())
-             WHERE user_id = $1 AND ended_at > now()",
-            me
-        )
-        .execute(&mut *tx)
-        .await?;
         let until = match mode {
             PrivateSessionMode::Off => None,
             PrivateSessionMode::Hours6 => Some(Utc::now() + Duration::hours(PRIVATE_HOURS)),
             PrivateSessionMode::UntilOff => Some(Utc::now() + Duration::days(UNTIL_OFF_DAYS)),
         };
-        if let Some(until) = until {
-            sqlx::query!(
-                "INSERT INTO private_sessions (user_id, ended_at) VALUES ($1, $2)",
-                me,
-                until
-            )
-            .execute(&mut *tx)
-            .await?;
-        }
+        social::set_private(&mut tx, me, until).await?;
     }
     social::changed(&mut tx, &[me], "privacy").await;
     tx.commit().await?;

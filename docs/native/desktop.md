@@ -1,6 +1,6 @@
 # DalyWave: службы компьютеров в ядре
 
-Загрузчик музыки, обучение вкуса, статус в Discord, обновления и ответ заставке — `crates/client/desktop`.
+Загрузчик музыки, домашний агент, обучение вкуса, статус в Discord, обновления и ответ заставке — `crates/client/desktop`.
 Крейт подключён к ядру только на macOS и Windows; на телефонах этих вызовов нет (`invalid`, «нет вызова»).
 Вызовы, события и ошибки идут той же границей: `dw_call`, `event`, `{status, code, message}`.
 
@@ -20,6 +20,7 @@
 | `cacheDir` | кэш приложения | `~/Library/Caches/rest.daly.wave`, `%LOCALAPPDATA%\rest.daly.wave` |
 | `updateServer` | сервер обновлений для стенда | `https://wave.daly.rest`, какой бы сервер ни выбрал слушатель |
 | `saverPath` | `DalyWave.saver` внутри приложения (macOS) | заставка недоступна, порт 47815 не открывается |
+| `sharedDir` | общая папка приложений Daly с `agent.json`, `agent.lock`, `agent.sock` | Windows — `%APPDATA%\Daly`; macOS — `home.*` → `unsupported`: папку группы приложений знает только приложение |
 | `discordClientId` | id приложения Discord, прежний — `1570333340383445002` | `available: false`; переменная `DALYWAVE_DISCORD_CLIENT_ID` важнее |
 
 Папки загрузчика: `~/Library/Application Support/DalyWave/fetcher` и `~/Library/Logs/DalyWave/fetcher.log`;
@@ -37,6 +38,9 @@
 | `downloader.setPaused` | `{paused}` | снимок; текущий трек доделывается |
 | `downloader.recreateToken` | — | снимок; только при `token-rejected`, иначе `invalid` |
 | `downloader.openLog` | — | `null`; журнал или его папку открывает само ядро |
+| `home.state` | — | снимок домашнего агента |
+| `home.setEnabled` | `{enabled}` | снимок; первое включение привязывает компьютер через сервер (`POST /api/me/hub/computer`) |
+| `home.allow` | `{homeNetwork?, thisComputer?}` | снимок; куда агенту можно кроме интернета |
 | `trainer.state` | — | снимок обучения |
 | `trainer.setEnabled` | `{enabled: true \| false \| null}` | снимок; `null` — «решает сервер» |
 | `discord.state` | — | `{available, enabled, connected}` |
@@ -47,11 +51,12 @@
 | `screensaver.state` | — | `{available, installed}` |
 | `screensaver.install` | — | то же; копирует в `~/Library/Screen Savers` и открывает настройки заставки |
 
-Коды ошибок: `unsupported`, `invalid`, `internal`, `update` (проверка, скачивание, подпись, установка).
+Коды ошибок: `unsupported`, `invalid`, `internal`, `update` (проверка, скачивание, подпись, установка);
+у `home.setEnabled` ещё `signed-out`, `no_hub`, `no_hub_account`, `hub_unreachable`.
 
 ## События
 
-`downloader.state`, `trainer.state`, `updates.state` — тот же снимок целиком при каждой перемене.
+`downloader.state`, `trainer.state`, `updates.state`, `home.state` — тот же снимок целиком при каждой перемене.
 
 `updates.restart` `{relaunch}` — обновление поставлено (macOS) или установщик запущен (Windows), приложению пора
 закрыться обычным путём, через `dw_close`. `relaunch: true` — после этого запустить себя заново; `false` — просто выйти:
@@ -71,6 +76,16 @@
   `forbidden`, `starting`, `idle`, `working`, `paused`, `offline`, `resting`, `stopping`, `restarting`,
   `token-rejected`, `broken`. У `working` ещё `track`, `artist`, `percent` (0–100, всё задание) и `finishing` (пауза
   попрошена, трек доделывается). `canPause` — показывать ли «Пауза / Продолжить».
+
+**Домашний агент**: `phase`, `reason`, `hub`, `url`, `enabled`, `through`, `primary`, `foreign`, `homeNetwork`, `thisComputer`.
+
+- Агент — `vendor/dalyhub/agent`, один на компьютер и общий с DalyCinema: работает в том приложении, которое открыли первым,
+  закрыли его — подхватывает другое. `through` — в каком он сейчас, если не в этом.
+- `phase`: `no-hub` (сервер без DalyHub или нет входа — раздел не показывать), `no-account` (человек входит не через Хаб),
+  `off`, `connecting`, `active`, `standby` (работает другой компьютер, он в `primary`), `offline`, `refused` (почему — в `reason`:
+  `unlinked`, `broken`, `replaced`, `old_agent`, `insecure`).
+- `foreign` — компьютер привязан к другому человеку; включить значит забрать его себе, без прежних разрешений.
+- Вышли из аккаунта — привязка остаётся, пока тот же человек вошёл в DalyCinema на этом компьютере, иначе стирается.
 
 **Обучение**: `enabled` (`null` — не выбирали), `phase` (`off`, `idle`, `on-battery`, `busy`, `signed-out`, `fetching`,
 `training`, `sending`), `last` — `{atMs, outcome, rows, tookMs, note}` или `null`; `outcome` — `active`, `kept`, `failed`.

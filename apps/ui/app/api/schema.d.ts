@@ -191,6 +191,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hub_status"];
+        put?: never;
+        post?: never;
+        delete: operations["hub_unpair"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/hub/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["hub_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/hub/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["hub_pair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/imports": {
         parameters: {
             query?: never;
@@ -953,6 +1001,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["demo_tv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hub/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["hub_code"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1951,6 +2015,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hub/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_feed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_manifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/ost-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_ost_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bridge_people"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_rooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/images/{kind}/{id}/{file}": {
         parameters: {
             query?: never;
@@ -2602,6 +2762,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["hide_play"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["my_hub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/hub/computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bind_computer"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4356,6 +4548,22 @@ export interface components {
             roles: components["schemas"]["Role"][];
             /** @description Логин своего аккаунта. */
             username: string | null;
+        };
+        AgentComputer: {
+            /** @description Владелец пустил запросы в домашнюю сеть */
+            homeNetwork?: boolean;
+            name: string;
+            online: boolean;
+        };
+        /**
+         * @description `GET /api/bridge/agent/status?sub=`: кто сейчас готов сходить по адресу. По нему сервис решает, предлагать ли
+         *     источник, которому нужен домашний агент, и не ждёт отказа от каждого запроса.
+         */
+        AgentReady: {
+            /** @default null */
+            own: components["schemas"]["AgentComputer"] | null;
+            /** @default null */
+            shared: components["schemas"]["AgentComputer"] | null;
         };
         /** @description Страница альбома. */
         AlbumDetail: {
@@ -6265,6 +6473,106 @@ export interface components {
          * @enum {string}
          */
         HookFrom: "analysis" | "estimate" | "preview";
+        HubCodeRequest: {
+            /** @description Код авторизации, который телевизор получил от Хаба */
+            code: string;
+            codeVerifier: string;
+            /** @description Имя устройства в «Доступе» */
+            name: string;
+            platform: components["schemas"]["Platform"];
+        };
+        HubComputer: {
+            hubUrl: string;
+            /** Format: uuid */
+            machineId: string;
+            /** Format: uuid */
+            sub: string;
+            /** @description Токен агента; показывается один раз */
+            token: string;
+            tunnelUrl: string;
+        };
+        HubComputerRequest: {
+            /** @description Постоянный номер установки: повторная привязка обновит компьютер, а не добавит второй */
+            fingerprint: string;
+            name: string;
+            os: string;
+        };
+        HubFormer: {
+            issuer: string;
+            /**
+             * Format: int64
+             * @description Скольких из них Хаб уже знает; `null` — не ответил или ещё не умеет
+             */
+            known: number | null;
+            /** Format: int64 */
+            people: number;
+        };
+        HubInfo: {
+            /**
+             * Format: date-time
+             * @description Последний удачный разговор в любую сторону
+             */
+            lastSeenAt: string | null;
+            name: string;
+            /** Format: date-time */
+            pairedAt: string | null;
+            state: components["schemas"]["HubState"];
+            url: string;
+        };
+        HubMoveRequest: {
+            /** @description Прежний issuer из `former` */
+            from: string;
+        };
+        HubMoveResult: {
+            /**
+             * Format: int64
+             * @description У кого здесь уже есть второй аккаунт из Хаба: не тронуты
+             */
+            conflicts: number;
+            /**
+             * Format: int64
+             * @description Кого Хаб не знает: остались на прежнем входе
+             */
+            left: number;
+            /** Format: int64 */
+            moved: number;
+        };
+        HubMoved: {
+            /** Format: date-time */
+            at: string;
+            issuer: string;
+            /** Format: int64 */
+            people: number;
+        };
+        HubPairRequest: {
+            /** @description `PAIR-XXXX-XXXX` */
+            code: string;
+            /** @description Адрес этого сервера для Хаба, если он не публичный: соседний контейнер, домашняя сеть */
+            internalUrl?: string | null;
+            /** @description Адрес DalyHub */
+            url: string;
+        };
+        /** @enum {string} */
+        HubSource: "env" | "code";
+        /**
+         * @description Как прошёл последний разговор с Хабом, в любую сторону.
+         * @enum {string}
+         */
+        HubState: "ok" | "silent" | "denied";
+        HubStatus: {
+            agent: components["schemas"]["AgentReady"] | null;
+            connected: boolean;
+            /** @description Прежние центры входа, у которых здесь остались люди */
+            former: components["schemas"]["HubFormer"][];
+            hub: components["schemas"]["HubInfo"] | null;
+            /** @description Кого уже перевели */
+            moved: components["schemas"]["HubMoved"][];
+            source: components["schemas"]["HubSource"] | null;
+        };
+        HubToken: {
+            /** @description `dwd_…`; показывается один раз */
+            token: string;
+        };
         /** @enum {string} */
         ImageOwner: "album" | "artist";
         /** @description Картинка в трёх размерах. */
@@ -7384,6 +7692,20 @@ export interface components {
             position: number;
             /** @description Позиции остальных треков пересчитаны: интерфейсу стоит перечитать плейлист. */
             rebalanced: boolean;
+        };
+        MyHub: {
+            /** @description Этот человек входит через Хаб */
+            account: boolean;
+            agent: components["schemas"]["AgentReady"] | null;
+            connected: boolean;
+            /** @description Как хозяин назвал дом */
+            name: string | null;
+            /**
+             * Format: uuid
+             * @description `sub` человека в Хабе: по нему приложение узнаёт, чей агент уже привязан на этом компьютере
+             */
+            sub: string | null;
+            url: string | null;
         };
         /**
          * @description Сеть, по которой играет устройство: качество тогда берётся из настроек слушателя.
@@ -11221,6 +11543,185 @@ export interface operations {
             };
         };
     };
+    hub_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подключение к DalyHub, люди прежних центров входа и домашний компьютер */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubStatus"];
+                };
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hub_unpair: {
+        parameters: {
+            query?: {
+                /** @description Вернуть переведённых людей на прежний вход */
+                moveBack?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подключение забыто */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Подключение задано в окружении (`hub_by_env`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hub_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HubMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Сколько переведено, осталось и пропущено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubMoveResult"];
+                };
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Сервер не подключён (`no_hub`) или Хаб ещё не умеет переносить людей (`hub_too_old`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Хаб не отвечает (`hub_unreachable`) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hub_pair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HubPairRequest"];
+            };
+        };
+        responses: {
+            /** @description Подключено; прежнее подключение по коду заменено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubStatus"];
+                };
+            };
+            /** @description Адрес не подходит (`bad_url`) или Хаб не принял код (`bad_code`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Подключение задано в окружении (`hub_by_env`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Хаб не отвечает (`hub_unreachable`) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     imports: {
         parameters: {
             query?: never;
@@ -13283,6 +13784,66 @@ export interface operations {
             };
             /** @description Больше 5 входов в демо в минуту с одного адреса */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hub_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HubCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Токен устройства: телевизор вошёл кодом Хаба */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubToken"];
+                };
+            };
+            /** @description Хаб не принял код, или доступа нет (`denied`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Сервер не подключён к DalyHub (`no_hub`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Слишком много попыток */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Хаб не отвечает (`hub_unreachable`) */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15921,6 +16482,196 @@ export interface operations {
             };
         };
     };
+    bridge_feed: {
+        parameters: {
+            query?: {
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description `ru`, `uk` или `en` */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description До четырёх карточек «Продолжить» и строка новостей (`Feed` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_manifest: {
+        parameters: {
+            query?: {
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description `ru`, `uk` или `en` */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Версия, адрес, приложения, здоровье, диски и нагрузка (`Manifest` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_ost_lookup: {
+        parameters: {
+            query?: {
+                title?: string;
+                originalTitle?: string;
+                year?: string;
+                composer?: string;
+                /** @description Связку выбрал администратор Хаба: вернуть именно этот альбом */
+                albumId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Альбом или плейлист с музыкой к фильму и уверенность 0…1 (`Soundtrack` моста) или `null` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступ, право администратора и приватная сессия применены (`Person` моста) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_rooms: {
+        parameters: {
+            query?: {
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description `ru`, `uk` или `en` */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description «Слушать вместе» самого человека и его друзей (`Items<Room>` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_search: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description Сколько находок: по умолчанию 6, не больше 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Треки, альбомы и артисты библиотеки (`Items<Hit>` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     image: {
         parameters: {
             query?: never;
@@ -15946,7 +16697,7 @@ export interface operations {
                     "image/jpeg": unknown;
                 };
             };
-            /** @description Копии ещё нет: картинка у Deezer, копия поставлена в очередь */
+            /** @description Копии ещё нет: картинка у Deezer, копия поставлена в очередь; Хабу с токеном моста — сама картинка */
             302: {
                 headers: {
                     [name: string]: unknown;
@@ -17667,6 +18418,95 @@ export interface operations {
             };
             /** @description Нет такого прослушивания в истории */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    my_hub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подключён ли сервер к DalyHub, вход человека и его домашний компьютер */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHub"];
+                };
+            };
+            /** @description Нет сессии */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bind_computer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HubComputerRequest"];
+            };
+        };
+        responses: {
+            /** @description Компьютер привязан к человеку в DalyHub */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubComputer"];
+                };
+            };
+            /** @description Хаб не принял имя или номер компьютера */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Нет сессии */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Сервер не подключён (`no_hub`) или человек входит не через Хаб (`no_hub_account`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Хаб не отвечает (`hub_unreachable`) */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -306,14 +306,16 @@ public sealed class Computer(AppModel app) : Model {
     public JsonNode? Trainer { get => Read(field); private set => Write(ref field, value); }
     public JsonNode? Updates { get => Read(field); private set => Write(ref field, value); }
     public JsonNode? Discord { get => Read(field); private set => Write(ref field, value); }
+    public JsonNode? Home { get => Read(field); private set => Write(ref field, value); }
     // Службы нет в этой сборке — раздела тоже нет
-    public async Task Load() { foreach (var name in (string[])["downloader.state", "trainer.state", "updates.state", "discord.state"]) { JsonNode? v = null; try { v = await app.Core.Call<JsonNode?>(name); } catch (CoreError) { } Event(name, v); } }
+    public async Task Load() { foreach (var name in (string[])["downloader.state", "trainer.state", "updates.state", "discord.state", "home.state"]) { JsonNode? v = null; try { v = await app.Core.Call<JsonNode?>(name); } catch (CoreError) { } Event(name, v); } }
     internal bool Event(string name, JsonNode? value) {
         switch (name) {
             case "downloader.state": Downloader = value; break;
             case "trainer.state": Trainer = value; break;
             case "updates.state": Updates = value; break;
             case "discord.state": Discord = value; break;
+            case "home.state": Home = value; break;
             default: return false;
         }
         return true;
@@ -326,6 +328,22 @@ public sealed class Computer(AppModel app) : Model {
     }
     public bool UpdateReady => Updates.Str("status") == "ready";
     public void Install() => Call("updates.install", null, "components.shell.AppUpdateRow.failed");
+    /// <summary>Домашний агент одной строкой. Он один на компьютер и общий с DalyCinema</summary>
+    public string HomeLine {
+        get {
+            const string key = "components.shell.HomeAgent.";
+            var hub = ("hub", "DalyHub"); // не имя дома: «Дом у озера не отвечает» — не о программе
+            return Home.Str("phase") switch {
+                "no-account" => L(key + "noAccount", hub),
+                "connecting" => L(key + "state.connecting"),
+                "active" => Home.Str("through") is { } app ? L(key + "state.through", ("app", app)) : L(key + "state.active"),
+                "standby" => Home.Str("primary") is { } name ? L(key + "state.standby", ("name", name), hub) : L(key + "state.standbyUnknown", hub),
+                "offline" => L(key + "state.offline", hub),
+                "refused" => L(key + "state." + Home.Str("reason") switch { "unlinked" or "broken" => "unlinked", "replaced" => "replaced", "old_agent" => "oldAgent", "insecure" => "insecure", _ => "other" }, hub),
+                _ => L(key + (Home.Flag("foreign") == true ? "foreign" : "about"), hub),
+            };
+        }
+    }
     /// <summary>Загрузчик одной строкой</summary>
     public string DownloaderLine {
         get {

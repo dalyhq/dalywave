@@ -82,11 +82,29 @@ pub struct Config {
     pub problems: Option<crate::problems::Dsn>,
     /// Сведения о музыке: чарт России, MusicBrainz, Wikidata, Википедия
     pub info: InfoConfig,
+    /// DalyHub из окружения. `None` — не подключён или подключён по коду (тогда он в базе).
+    pub hub: Option<HubEnv>,
     /// Токен конвейера выпусков (`make release-mac`, CI): загрузка сборки и регистрация выпуска
     /// приложения. `None` — выпускать нельзя.
     pub release_token: Option<String>,
     /// Каналы push. Без настроек канал выключен, уведомления остаются в центре уведомлений и в окне приложения.
     pub push: PushConfig,
+}
+
+/// Подключение к DalyHub, заданное при установке: `DALYWAVE_HUB_URL` и `DALYWAVE_HUB_TOKEN`. Вход при этом — из
+/// `DALYWAVE_OIDC_HUB_*`.
+#[derive(Clone)]
+pub struct HubEnv {
+    pub url: String,
+    pub token: String,
+}
+
+impl std::fmt::Debug for HubEnv {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HubEnv")
+            .field("url", &self.url)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Где хранятся файлы сервера (обложки, аудио, копии, клипы).
@@ -897,6 +915,16 @@ impl Config {
         let yandex_music = YandexMusicConfig {
             url: yandex_url.trim_end_matches('/').to_string(),
         };
+        let hub = match (var("HUB_URL"), var("HUB_TOKEN")) {
+            (Some(url), Some(token)) => Some(HubEnv {
+                url: crate::dalyhub::link::address(&url).context(
+                    "DALYWAVE_HUB_URL must look like https://hub.example.com (http only inside the home network)",
+                )?,
+                token,
+            }),
+            (None, None) => None,
+            _ => bail!("DALYWAVE_HUB_URL and DALYWAVE_HUB_TOKEN go together"),
+        };
         let release_token = var("RELEASE_TOKEN").filter(|t| {
             let ok = t.chars().count() >= MIN_RELEASE_TOKEN_LEN;
             if !ok {
@@ -971,6 +999,7 @@ impl Config {
                 musickit: parse_musickit(&var),
                 ..InfoConfig::default()
             },
+            hub,
             release_token,
             push,
         })

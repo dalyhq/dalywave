@@ -6,12 +6,14 @@ import type { OidcProvider } from '~/api/types'
 const props = withDefaults(defineProps<{
   providers: OidcProvider[]
   primary?: boolean
+  /** Главная — только первая кнопка (DalyHub над формой пароля) */
+  lead?: boolean
   next?: string
   app?: boolean
   invite?: string
   /** Подпись вместо «Войти через …» (например, «Попробовать снова») */
   label?: string
-}>(), { primary: false, next: '/', app: false, invite: undefined, label: undefined })
+}>(), { primary: false, lead: false, next: '/', app: false, invite: undefined, label: undefined })
 
 const bridge = useBridge()
 const { t } = useScopedI18n('components.auth.ProviderList')
@@ -25,9 +27,9 @@ function href(p: OidcProvider) {
 <template>
   <div class="pl">
     <UiButton
-      v-for="p in providers"
+      v-for="(p, i) in providers"
       :key="p.id"
-      :variant="primary ? 'primary' : 'secondary'"
+      :variant="primary || (lead && i === 0) ? 'primary' : 'secondary'"
       size="lg"
       block
       :href="href(p)"

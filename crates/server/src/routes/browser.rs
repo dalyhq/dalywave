@@ -183,7 +183,7 @@ pub async fn enter(
     };
     match goal {
         Goal::Provider { id, back } => {
-            let provider = st.provider(&id).cloned().ok_or(AppError::NotFound)?;
+            let provider = st.provider(&id).ok_or(AppError::NotFound)?;
             let intent = Begin {
                 next: "/".into(),
                 link: Some(user),

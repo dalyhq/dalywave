@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 use tokio::sync::{Notify, watch};
 
 use crate::{
-    Config, Core, Error, Result, blocking, device_token,
+    Config, Core, Error, Result, blocking, computer_name, device_token,
     keys::Tokens,
     lock, now_ms,
     process::{self, Output},
@@ -198,20 +198,6 @@ struct Inner {
     /// Что уже записано в журнал: состояние загрузчика и сервиса PO-токенов
     logged_state: Option<String>,
     logged_pot: Option<String>,
-}
-
-/// Имя компьютера, как его показывает система; пусто — не узнали.
-fn computer_name() -> String {
-    #[cfg(target_os = "macos")]
-    let name = Command::new("/usr/sbin/scutil")
-        .args(["--get", "ComputerName"])
-        .output()
-        .ok()
-        .filter(|out| out.status.success())
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string());
-    #[cfg(windows)]
-    let name = std::env::var("COMPUTERNAME").ok();
-    name.unwrap_or_default()
 }
 
 /// «Mac <имя компьютера>», «PC <имя компьютера>» — так загрузчик приложения не путается в

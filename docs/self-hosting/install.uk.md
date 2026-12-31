@@ -139,6 +139,18 @@ server {
 `<DALYWAVE_PUBLIC_URL>/api/auth/oidc/<id>/callback`. Ролі, запрошення й приклади для кожного
 провайдера: [auth.uk.md](auth.uk.md).
 
+### DalyHub
+
+[DalyHub](https://github.com/dalyhq/DalyHub) — домашній центр для DalyWave та споріднених сервісів: один вхід,
+спільні друзі й приватна сесія, ваша музика на його головній і домашній комп’ютер, який шукає та завантажує
+замість сервера. Візьміть у ньому код («Підключити сервіс») і введіть в **Адмінка → DalyHub** або виконайте
+
+```sh
+docker compose exec api dalywave-api pair https://hub.example.com PAIR-XXXX-XXXX
+```
+
+Перенесення людей з попереднього входу, відключення та змінні `DALYWAVE_HUB_*`: [auth.uk.md](auth.uk.md#dalyhub).
+
 ## Необов’язкові модулі
 
 Усі вони задаються в `.env`, після чого — `docker compose up -d`:

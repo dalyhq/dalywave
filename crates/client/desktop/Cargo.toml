@@ -12,6 +12,8 @@ name = "dalywave_desktop"
 # Всё — только для компьютеров: на остальных системах крейт пуст и ничего за собой не тянет
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 dalywave-audio = { path = "../audio" }
+# Домашний агент общий с DalyCinema: копия из репозитория DalyHub (make hub-sync)
+daly-agent = { path = "../../../vendor/dalyhub/agent", default-features = false, features = ["native-tls"] }
 # Сеть вкуса учится тем же кодом, что и на сервере
 dalywave-taste = { path = "../../taste" }
 base64 = "0.22"
@@ -31,6 +33,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 tokio = { version = "1.54", features = ["rt", "macros", "net", "io-util", "sync", "time"] }
+uuid = { version = "1", features = ["serde"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 flate2 = "1"

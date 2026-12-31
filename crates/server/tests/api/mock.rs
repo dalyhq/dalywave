@@ -52,6 +52,10 @@ pub struct Person {
     pub email_verified: bool,
     pub name: String,
     pub roles: Vec<String>,
+    /// Claim `private_session`, который присылает DalyHub
+    pub private: Option<bool>,
+    /// Claim `service_role` оттуда же: доступ к этому сервису открыт
+    pub service: Option<&'static str>,
 }
 
 impl Person {
@@ -62,6 +66,8 @@ impl Person {
             email_verified: true,
             name: format!("Person {sub}"),
             roles: Vec::new(),
+            private: None,
+            service: None,
         }
     }
 
@@ -82,6 +88,12 @@ impl Person {
         if let Some(email) = &self.email {
             c["email"] = json!(email);
             c["email_verified"] = json!(self.email_verified);
+        }
+        if let Some(private) = self.private {
+            c["private_session"] = json!(private);
+        }
+        if let Some(role) = self.service {
+            c["service_role"] = json!(role);
         }
         if with_roles {
             // `realm_access.roles` — вложенный claim, как у Keycloak
@@ -191,6 +203,11 @@ impl MockProvider {
     }
 
     pub async fn start_with(options: MockOptions) -> Self {
+        Self::start_beside(options, Router::new()).await
+    }
+
+    /// То же вместе с чужими маршрутами: у DalyHub вход и мост живут на одном адресе.
+    pub async fn start_beside(options: MockOptions, more: Router) -> Self {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let issuer = format!("http://{}", listener.local_addr().unwrap());
         let key = match options.alg {
@@ -227,7 +244,8 @@ impl MockProvider {
             .route("/token", post(token))
             .route("/userinfo", get(userinfo))
             .merge(crate::mock_friends::routes())
-            .with_state(provider.clone());
+            .with_state(provider.clone())
+            .merge(more);
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         provider
     }
@@ -281,6 +299,23 @@ impl MockProvider {
             .grants
             .insert(code.clone(), grant);
         (code, q["state"].clone())
+    }
+
+    /// Телевизору вход подтвердили: код без адреса возврата и без nonce.
+    pub fn approve_tv(&self, person: &Person, verifier: &str) -> String {
+        let code = random();
+        let grant = Grant {
+            person: person.clone(),
+            nonce: String::new(),
+            challenge: b64(Sha256::digest(verifier.as_bytes())),
+            redirect_uri: "urn:dalyhub:device".into(),
+        };
+        self.inner
+            .lock()
+            .unwrap()
+            .grants
+            .insert(code.clone(), grant);
+        code
     }
 
     /// Без роли в id_token клиент обязан спросить userinfo.
@@ -410,7 +445,9 @@ async fn token(
     claims["aud"] = json!(CLIENT_ID);
     claims["iat"] = json!(now);
     claims["exp"] = json!(now + 300);
-    claims["nonce"] = json!(inner.nonce_override.clone().unwrap_or(grant.nonce));
+    if !grant.nonce.is_empty() {
+        claims["nonce"] = json!(inner.nonce_override.clone().unwrap_or(grant.nonce));
+    }
     let alg = match p.options.alg {
         Alg::Es256 => "ES256",
         Alg::Rs256 => "RS256",

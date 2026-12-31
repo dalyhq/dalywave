@@ -840,6 +840,10 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
         return URL.createObjectURL(await res.blob())
       },
       resolveProblem: id => done(api.POST('/api/admin/problems/{id}/resolve', { params: { path: { id } } })),
+      hub: () => unwrap(api.GET('/api/admin/hub')),
+      pairHub: request => unwrap(api.POST('/api/admin/hub/pair', { body: request })),
+      moveToHub: from => unwrap(api.POST('/api/admin/hub/move', { body: { from } })),
+      unpairHub: moveBack => done(api.DELETE('/api/admin/hub', { params: { query: { moveBack } } })),
       sources: () => unwrap(api.GET('/api/admin/sources')),
       checkDownload: trackId => unwrap(api.POST('/api/admin/sources/check', { body: { trackId } })),
       createDownloader: name => unwrap(api.POST('/api/admin/downloaders', { body: { name } })),

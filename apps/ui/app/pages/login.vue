@@ -48,6 +48,9 @@ const setup = computed(() => local.value && !!providers.value?.setup)
 const demo = computed(() => !!providers.value?.demo && !setup.value)
 // Один провайдер и без своих аккаунтов — одна главная кнопка
 const single = computed(() => !local.value && list.value.length === 1 ? list.value[0]! : null)
+// Подключён DalyHub: в этом доме входят через него, поэтому его кнопка главная и стоит над формой логина и пароля
+const hub = computed(() => list.value[0]?.id === 'hub' && !setup.value)
+const homeFirst = computed(() => hub.value && local.value)
 const signingIn = ref(false)
 const handedOff = ref(false)
 function reload() {
@@ -263,6 +266,10 @@ async function submit() {
         <p v-else class="demo-note">{{ t('demo.note') }}</p>
         <AuthOr v-if="local || list.length" class="demo-or" :label="t('demo.or')" />
       </template>
+      <template v-if="homeFirst">
+        <AuthProviderList :providers="list" :lead="!demo" :next="next" :app="appMode" />
+        <AuthOr />
+      </template>
       <AuthCredentials
         v-if="setup"
         mode="create"
@@ -279,11 +286,12 @@ async function submit() {
         :error="localError"
         @submit="localLogin"
       />
-      <AuthOr v-if="local && list.length" />
+      <AuthOr v-if="local && list.length && !homeFirst" />
       <AuthProviderList
-        v-if="list.length"
+        v-if="list.length && !homeFirst"
         :providers="list"
         :primary="!!single"
+        :lead="hub && !demo"
         :next="next"
         :app="appMode"
         :label="single && failure ? t('retry') : undefined"

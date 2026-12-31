@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agreed FROM hub_private WHERE user_id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "hub_private",
+            "name": "agreed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cd44b7846551ea66b82c9def9855ee54ed804fd2fa7e40414d7a5cbd5050ecc4"
+}

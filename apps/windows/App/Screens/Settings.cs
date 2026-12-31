@@ -210,6 +210,14 @@ static class SettingsScreens {
                 on && percent is { } p ? Row(10, new ProgressBar { Maximum = 100, Value = p, Foreground = Ink.Accent }.Named(L(D + "progress")).Grow(), Txt($"{Math.Round(p)} %", 13, color: Ink.Text3, digits: true)).Margin(top: 10) : null,
                 !on ? null : Row(10, d.Flag("canPause") == true ? Soft(L(D + (d.Flag("paused") == true ? "resume" : "pause")), () => Do("setPaused", new JsonObject { ["paused"] = d.Flag("paused") != true }), compact: true) : null, phase == "token-rejected" ? Soft(L(D + "recreate"), () => Do("recreateToken"), compact: true) : null, d.Str("logFile") != null ? Soft(L(D + "log"), () => Do("openLog"), compact: true) : null).Margin(top: 12));
         }
+        UIElement Agent(JsonNode h) {
+            const string k = S + "HomeAgent.";
+            var on = h.Flag("enabled") == true;
+            void Do(string what, string key, bool v) => c.Call($"home.{what}", new JsonObject { [key] = v }, k + "failed");
+            return Column(0, FormHead(L(k + "title")), Toggle(L(k + "switchPc"), () => on, v => Do("setEnabled", "enabled", v), c.HomeLine, () => h.Str("phase") != "no-account"),
+                on ? Toggle(L(k + "homeNetwork"), () => h.Flag("homeNetwork") == true, v => Do("allow", "homeNetwork", v), L(k + "accessNote")) : null,
+                on ? Toggle(L(k + "thisComputer"), () => h.Flag("thisComputer") == true, v => Do("allow", "thisComputer", v), L(k + "accessNote")) : null);
+        }
         string? Trained(JsonNode t) {
             switch (t.Str("phase")) {
                 case "fetching" or "training" or "sending": return L(T + "state.training");
@@ -226,6 +234,7 @@ static class SettingsScreens {
         return Column(0, Live(() => c.Updates is JsonObject u ? Update(u) : null),
             Live(() => { _ = startup.Value; return Startup.Blocked; }, blocked => Toggle(L("win.startup"), () => { _ = startup.Value; return Startup.On && !blocked; }, v => { Startup.Set(v); startup.Value++; }, L(blocked ? "win.startupBlocked" : "win.startupDesc"), () => !blocked)),
             Live(() => c.Downloader is JsonObject d ? Fetcher(d) : null),
+            Live(() => c.Home is JsonObject h && h.Str("phase") != "no-hub" ? Agent(h) : null),
             Live(() => c.Trainer is JsonObject t ? Column(0, FormHead(L(T + "titlePc")), Toggle(L(T + "switch"), () => t.Flag("enabled") ?? t.Str("phase") != "off", v => c.Call("trainer.setEnabled", new JsonObject { ["enabled"] = v }, T + "failed"), Trained(t) ?? L(T + "switchDesc"))) : null),
             Live(() => c.Discord.Flag("available") == true ? Column(0, FormHead(L("components.settings.Discord.group")), Toggle(L("components.settings.Discord.title"), () => c.Discord.Flag("enabled") == true, v => c.Call("discord.setEnabled", new JsonObject { ["enabled"] = v }, "components.settings.Discord.failed"))) : null));
     });

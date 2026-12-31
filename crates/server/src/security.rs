@@ -203,6 +203,7 @@ mod tests {
             apps: Default::default(),
             info: Default::default(),
             problems: None,
+            hub: None,
             release_token: None,
             push: Default::default(),
         }

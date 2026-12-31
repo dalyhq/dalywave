@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT al.id, al.title, al.record_type, al.genres,\n                  extract(year FROM al.release_date)::int AS year,\n                  ARRAY(SELECT DISTINCT x.name FROM artists x\n                        WHERE x.id = al.artist_id\n                           OR x.id IN (SELECT ta.artist_id FROM tracks t JOIN track_artists ta ON ta.track_id = t.id\n                                       WHERE t.album_id = al.id)) AS \"artists!\"\n           FROM albums al\n           WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) w\n                         WHERE strpos(al.latin, w) > 0 OR word_similarity(w, al.latin) >= 0.7)\n             AND (al.source = 'local'\n                  OR EXISTS (SELECT 1 FROM saved_albums s WHERE s.album_id = al.id)\n                  OR EXISTS (SELECT 1 FROM tracks t JOIN recordings r ON r.id = t.recording_id\n                             WHERE t.album_id = al.id AND r.audio_status = 'ready'))\n           ORDER BY (SELECT max(similarity(w, al.latin)) FROM unnest($1::text[]) w) DESC, al.id\n           LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "record_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "record_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "genres",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "albums",
+            "name": "genres"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "year",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "artists!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "6287ff915c20993f7c4b934f181574b1e5bb26d564cd534c61d806b2d9eff60f"
+}

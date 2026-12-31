@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO hub_private (user_id, agreed) VALUES ($1, false) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3951db598607eae46ecb320ae52b646e2a85360eb352e5182c3832a19661c9af"
+}

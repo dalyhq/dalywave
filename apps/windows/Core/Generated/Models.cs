@@ -119,6 +119,19 @@ public sealed record AdminPresence {
     public string UserId { get; init; } = "";
 }
 
+public sealed record AgentComputer {
+    /// <summary>Владелец пустил запросы в домашнюю сеть</summary>
+    public bool? HomeNetwork { get; init; }
+    public string Name { get; init; } = "";
+    public bool Online { get; init; }
+}
+
+/// <summary>`GET /api/bridge/agent/status?sub=`: кто сейчас готов сходить по адресу. По нему сервис решает, предлагать ли источник, которому нужен домашний агент, и не ждёт отказа от каждого запроса.</summary>
+public sealed record AgentReady {
+    public AgentComputer? Own { get; init; }
+    public AgentComputer? Shared { get; init; }
+}
+
 /// <summary>Страница альбома.</summary>
 public sealed record AlbumDetail {
     public required AlbumSummary Album { get; init; }
@@ -1361,6 +1374,36 @@ public enum HookFrom {
     [Word("preview")] Preview,
 }
 
+public sealed record HubCodeRequest {
+    /// <summary>Код авторизации, который телевизор получил от Хаба</summary>
+    public string Code { get; init; } = "";
+    public string CodeVerifier { get; init; } = "";
+    /// <summary>Имя устройства в «Доступе»</summary>
+    public string Name { get; init; } = "";
+    public Platform Platform { get; init; }
+}
+
+public sealed record HubComputer {
+    public string HubUrl { get; init; } = "";
+    public string MachineId { get; init; } = "";
+    public string Sub { get; init; } = "";
+    /// <summary>Токен агента; показывается один раз</summary>
+    public string Token { get; init; } = "";
+    public string TunnelUrl { get; init; } = "";
+}
+
+public sealed record HubComputerRequest {
+    /// <summary>Постоянный номер установки: повторная привязка обновит компьютер, а не добавит второй</summary>
+    public string Fingerprint { get; init; } = "";
+    public string Name { get; init; } = "";
+    public string Os { get; init; } = "";
+}
+
+public sealed record HubToken {
+    /// <summary>`dwd_…`; показывается один раз</summary>
+    public string Token { get; init; } = "";
+}
+
 /// <summary>Картинка в трёх размерах.</summary>
 public sealed record ImageSet {
     /// <summary>1000×1000.</summary>
@@ -1941,6 +1984,18 @@ public sealed record MovedPlaylistItem {
     public double Position { get; init; }
     /// <summary>Позиции остальных треков пересчитаны: интерфейсу стоит перечитать плейлист.</summary>
     public bool Rebalanced { get; init; }
+}
+
+public sealed record MyHub {
+    /// <summary>Этот человек входит через Хаб</summary>
+    public bool Account { get; init; }
+    public AgentReady? Agent { get; init; }
+    public bool Connected { get; init; }
+    /// <summary>Как хозяин назвал дом</summary>
+    public string? Name { get; init; }
+    /// <summary>`sub` человека в Хабе: по нему приложение узнаёт, чей агент уже привязан на этом компьютере</summary>
+    public string? Sub { get; init; }
+    public string? Url { get; init; }
 }
 
 /// <summary>Сеть, по которой играет устройство: качество тогда берётся из настроек слушателя.</summary>

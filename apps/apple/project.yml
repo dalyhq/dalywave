@@ -155,7 +155,10 @@ targets:
     entitlements:
       path: Support/DalyWaveMac.entitlements
       # «Распознать»: микрофон при включённой защите
-      properties: { com.apple.security.device.audio-input: true }
+      properties:
+        com.apple.security.device.audio-input: true
+        # Домашний агент — один на все приложения Daly. Команда записана целиком: выпуск подписывает файл прав как есть
+        com.apple.security.application-groups: [Y5KR5JPCRG.rest.daly]
     info:
       path: macOS/Info.plist
       properties:

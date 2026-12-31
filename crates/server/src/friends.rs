@@ -81,7 +81,8 @@ impl Account {
 
 /// `None` — человек входит без такого провайдера и дружит только здесь.
 async fn account(st: &AppState, user: Uuid) -> Result<Option<Account>, AccountError> {
-    if st.oidc.is_empty() {
+    let providers = st.providers();
+    if providers.is_empty() {
         return Ok(None);
     }
     let rows = sqlx::query!(
@@ -92,7 +93,7 @@ async fn account(st: &AppState, user: Uuid) -> Result<Option<Account>, AccountEr
     .fetch_all(&st.db)
     .await?;
     let mut silent = None;
-    for oidc in st.oidc.iter() {
+    for oidc in providers.iter() {
         let Some(row) = rows.iter().find(|r| r.issuer == oidc.config.issuer) else {
             continue;
         };
@@ -295,7 +296,7 @@ pub async fn sync(st: &AppState, me: Uuid, older: Duration) -> AppResult<SharedS
 
 /// Сверка для открытой страницы: недолго ждёт и показывает, что есть.
 pub async fn state(st: &AppState, me: Uuid) -> AppResult<SharedFriends> {
-    if st.oidc.is_empty() {
+    if st.providers().is_empty() {
         return Ok(SharedFriends::default());
     }
     let task = tokio::spawn({
@@ -331,7 +332,7 @@ async fn keeper(st: &AppState, me: Uuid) -> AppResult<Option<Arc<Oidc>>> {
             .fetch_all(&st.db)
             .await?;
             Ok(st
-                .oidc
+                .providers()
                 .iter()
                 .find(|o| issuers.contains(&o.config.issuer))
                 .cloned())
@@ -859,22 +860,23 @@ async fn forget_removal(conn: &mut PgConnection, me: Uuid, other: Uuid) -> Resul
 }
 
 /// Раз в минуту сверяет тех, кто на связи: о запросе узнают, не открывая страницы друзей.
-pub fn spawn_rounds(st: AppState) -> Option<JoinHandle<()>> {
-    if st.oidc.is_empty() {
-        return None;
-    }
-    Some(tokio::spawn(async move {
+pub fn spawn_rounds(st: AppState) -> JoinHandle<()> {
+    tokio::spawn(async move {
         let mut stopping = st.hub.stopping();
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(ROUND_TICK) => {}
                 _ = stopping.changed() => return,
             }
+            // Провайдер мог появиться на ходу: сервер подключили к DalyHub
+            if st.providers().is_empty() {
+                continue;
+            }
             if let Err(e) = round(&st, ROUND).await {
                 tracing::warn!(error = %e, "could not refresh the shared friends");
             }
         }
-    }))
+    })
 }
 
 /// Один обход: все, кто на связи и разрешил нам друзей.

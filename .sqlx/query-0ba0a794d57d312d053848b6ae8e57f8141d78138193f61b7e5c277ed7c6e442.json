@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT p.user_id AS \"id!\" FROM playback_state p\n           JOIN connect_devices d ON d.scope = p.scope AND d.id = p.active_connect_id\n           JOIN user_identities i ON i.user_id = p.user_id AND rtrim(i.issuer, '/') = $1\n           WHERE (p.state ->> 'playing') = 'true' AND d.connection IS NOT NULL\n             AND d.last_seen_at > now() - make_interval(secs => $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "playback_state",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0ba0a794d57d312d053848b6ae8e57f8141d78138193f61b7e5c277ed7c6e442"
+}

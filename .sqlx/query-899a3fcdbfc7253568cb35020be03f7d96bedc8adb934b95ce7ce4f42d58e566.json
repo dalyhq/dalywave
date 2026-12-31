@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_identities (user_id, issuer, subject, email, last_login_at)\n         SELECT id, issuer, subject, email, last_login_at FROM users WHERE rtrim(issuer, '/') = $1\n         ON CONFLICT (issuer, subject) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "899a3fcdbfc7253568cb35020be03f7d96bedc8adb934b95ce7ce4f42d58e566"
+}

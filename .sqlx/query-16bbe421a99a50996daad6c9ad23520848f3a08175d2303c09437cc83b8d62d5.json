@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.title, u.name AS owner, p.cover_key IS NOT NULL AS \"own_cover!\",\n                  (SELECT count(*) FROM playlist_items i WHERE i.playlist_id = p.id) AS \"tracks!\",\n                  (SELECT COALESCE(sum(t.duration_ms), 0) FROM playlist_items i JOIN tracks t ON t.id = i.track_id\n                   WHERE i.playlist_id = p.id)::bigint AS \"ms!\",\n                  (SELECT t.album_id FROM playlist_items i JOIN tracks t ON t.id = i.track_id\n                   WHERE i.playlist_id = p.id AND t.album_id IS NOT NULL ORDER BY i.position, i.id LIMIT 1) AS first_album\n           FROM playlists p JOIN users u ON u.id = p.user_id WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "playlists",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "own_cover!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "tracks!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "ms!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "first_album",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "16bbe421a99a50996daad6c9ad23520848f3a08175d2303c09437cc83b8d62d5"
+}

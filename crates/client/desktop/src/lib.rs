@@ -19,6 +19,7 @@ use tokio::runtime::Handle;
 
 mod discord;
 mod downloader;
+mod home;
 mod install;
 mod keys;
 mod process;
@@ -30,6 +31,7 @@ mod updates;
 
 use discord::Discord;
 use downloader::Downloader;
+use home::Home;
 use screensaver::Saver;
 use trainer::Trainer;
 use updates::Updates;
@@ -55,6 +57,9 @@ pub struct Config {
     pub update_server: Option<String>,
     /// `DalyWave.saver` внутри приложения (macOS).
     pub saver_path: Option<PathBuf>,
+    /// Папка домашнего агента, общая с DalyCinema. На Windows известна и так; на macOS это папка группы приложений,
+    /// и дать её может только приложение.
+    pub shared_dir: Option<PathBuf>,
     /// id приложения Discord. Не секрет: его видно в любом клиенте Discord.
     pub discord_client_id: Option<String>,
 }
@@ -155,6 +160,12 @@ fn local_data() -> PathBuf {
     std::env::var_os("LOCALAPPDATA").map_or_else(|| home().join("AppData\\Local"), PathBuf::from)
 }
 
+/// Где лежит `agent.json`, если приложение не сказало само.
+fn shared_dir() -> Option<PathBuf> {
+    // В проверках служба не должна тронуть настоящую привязку этого компьютера
+    (cfg!(windows) && !cfg!(test)).then(daly_agent::folder)?
+}
+
 /// Открыть файл, папку или раздел настроек тем, чем их открывает система.
 #[cfg(target_os = "macos")]
 fn open(target: &std::ffi::OsStr) -> Result<()> {
@@ -169,6 +180,20 @@ fn open(target: &std::ffi::OsStr) -> Result<()> {
 #[cfg(windows)]
 fn open(target: &std::ffi::OsStr) -> Result<()> {
     install::shell_execute(target, std::ffi::OsStr::new("")).map_err(Error::internal)
+}
+
+/// Имя компьютера, как его показывает система; пусто — не узнали.
+fn computer_name() -> String {
+    #[cfg(target_os = "macos")]
+    let name = std::process::Command::new("/usr/sbin/scutil")
+        .args(["--get", "ComputerName"])
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string());
+    #[cfg(windows)]
+    let name = std::env::var("COMPUTERNAME").ok();
+    name.unwrap_or_default()
 }
 
 /// Что приложение сообщает службам при запуске.
@@ -187,6 +212,7 @@ pub struct Services {
     discord: Arc<Discord>,
     updates: Option<Arc<Updates>>,
     saver: Arc<Saver>,
+    home: Option<Arc<Home>>,
 }
 
 impl Services {
@@ -216,6 +242,14 @@ impl Services {
         if s.cfg.saver_path.is_some() {
             rt.spawn(saver.clone().serve());
         }
+        let shared = s.cfg.shared_dir.clone().or_else(shared_dir);
+        let home = shared.and_then(|dir| {
+            let _in = rt.enter();
+            Home::start(core.clone(), http.clone(), dir)
+        });
+        if let Some(h) = &home {
+            rt.spawn(h.clone().supervise());
+        }
         let discord = Discord::new(rt, core, http, &s.cfg, &s.config_dir);
         Self {
             rt: rt.clone(),
@@ -224,6 +258,7 @@ impl Services {
             discord,
             updates,
             saver,
+            home,
         }
     }
 
@@ -232,7 +267,7 @@ impl Services {
         let owner = name.split('.').next().unwrap_or(name);
         matches!(
             owner,
-            "downloader" | "trainer" | "discord" | "updates" | "screensaver"
+            "downloader" | "trainer" | "discord" | "updates" | "screensaver" | "home"
         )
     }
 
@@ -245,7 +280,17 @@ impl Services {
             let none = || Error::unsupported("эта сборка не обновляется сама");
             self.updates.as_ref().ok_or_else(none)
         };
+        let home = || {
+            let none = || Error::unsupported("в этой сборке нет домашнего агента");
+            self.home.as_ref().ok_or_else(none)
+        };
         match name {
+            "home.state" => json(home()?.snapshot()),
+            "home.setEnabled" => json(home()?.set_enabled(arg(body, "enabled")?).await?),
+            "home.allow" => {
+                let (net, this) = (arg(body, "homeNetwork")?, arg(body, "thisComputer")?);
+                json(home()?.allow(net, this).await?)
+            }
             "downloader.state" => json(downloader()?.snapshot()),
             "downloader.setEnabled" => json(downloader()?.set_enabled(arg(body, "enabled")?)),
             "downloader.setPaused" => json(downloader()?.set_paused(arg(body, "paused")?)),
@@ -273,6 +318,9 @@ impl Services {
             d.changed();
         }
         self.trainer.changed();
+        if let Some(h) = &self.home {
+            h.changed();
+        }
     }
 
     /// Событие движка; зовётся в его потоке, поэтому здесь ничего не ждут.
@@ -321,7 +369,7 @@ mod tests {
             user_agent: "test".into(),
         };
         let s = Services::start(&Handle::current(), start, core);
-        for name in ["downloader.state", "updates.check"] {
+        for name in ["downloader.state", "updates.check", "home.state"] {
             let e = s.call(name, &Value::Null).await.unwrap_err();
             assert_eq!(e.code, "unsupported", "{name}");
         }

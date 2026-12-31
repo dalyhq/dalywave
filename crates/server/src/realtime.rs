@@ -86,6 +86,12 @@ pub struct Hub {
     listening: watch::Sender<bool>,
     /// В очереди появилась задача (или полоса освободилась)
     jobs: Arc<Notify>,
+    /// Те же события для самого сервера: он не соединение и в их счёт не входит
+    tap: broadcast::Sender<Arc<Envelope>>,
+    /// Чьи сессии проверить сейчас, не дожидаясь очередной минуты
+    ended: broadcast::Sender<Uuid>,
+    /// Подключение к DalyHub сменили — возможно, командой в другом процессе
+    home: Arc<Notify>,
 }
 
 impl Default for Hub {
@@ -98,6 +104,9 @@ impl Default for Hub {
             stop,
             listening,
             jobs: Arc::new(Notify::new()),
+            tap: broadcast::channel(BUFFER).0,
+            ended: broadcast::channel(BUFFER).0,
+            home: Arc::new(Notify::new()),
         }
     }
 }
@@ -108,8 +117,28 @@ impl Hub {
     }
 
     pub fn send(&self, envelope: Envelope) {
+        let envelope = Arc::new(envelope);
         // Нет слушателей — некому и доставлять
-        let _ = self.tx.send(Arc::new(envelope));
+        let _ = self.tap.send(envelope.clone());
+        let _ = self.tx.send(envelope);
+    }
+
+    /// Все события, кому бы они ни шли: для задач сервера, а не для соединений.
+    pub fn tap(&self) -> broadcast::Receiver<Arc<Envelope>> {
+        self.tap.subscribe()
+    }
+
+    /// Доступ человека закончился: его соединения проверят сессию сразу.
+    pub fn end_sessions(&self, user: Uuid) {
+        let _ = self.ended.send(user);
+    }
+
+    pub fn sessions_ended(&self) -> broadcast::Receiver<Uuid> {
+        self.ended.subscribe()
+    }
+
+    pub fn home_changed(&self) -> OwnedNotified {
+        Arc::clone(&self.home).notified_owned()
     }
 
     /// Сигнал остановки сервера: соединения закрываются с кодом «перезапуск».
@@ -169,6 +198,7 @@ pub fn spawn_listener(db: PgPool, hub: Arc<Hub>) -> JoinHandle<()> {
                 };
                 match next {
                     Ok(Some(n)) if n.channel() == crate::jobs::CHANNEL => hub.jobs.notify_waiters(),
+                    Ok(Some(n)) if n.channel() == crate::dalyhub::CHANNEL => hub.home.notify_one(),
                     Ok(Some(n)) => match serde_json::from_str::<Envelope>(n.payload()) {
                         Ok(envelope) => hub.send(envelope),
                         Err(e) => tracing::warn!(error = %e, "unreadable realtime event"),
@@ -176,6 +206,7 @@ pub fn spawn_listener(db: PgPool, hub: Arc<Hub>) -> JoinHandle<()> {
                     // Связь потеряна и восстановлена: что пришло в промежутке — неизвестно
                     Ok(None) => {
                         hub.jobs.notify_waiters();
+                        hub.home.notify_one();
                         hub.send(Envelope {
                             to: Audience::All,
                             event: ServerEvent::Resync(Resync {
@@ -197,7 +228,9 @@ pub fn spawn_listener(db: PgPool, hub: Arc<Hub>) -> JoinHandle<()> {
 
 async fn connect(db: &PgPool) -> Result<PgListener, sqlx::Error> {
     let mut listener = PgListener::connect_with(db).await?;
-    listener.listen_all([CHANNEL, crate::jobs::CHANNEL]).await?;
+    listener
+        .listen_all([CHANNEL, crate::jobs::CHANNEL, crate::dalyhub::CHANNEL])
+        .await?;
     Ok(listener)
 }
 

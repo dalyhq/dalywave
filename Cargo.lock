@@ -634,6 +634,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dalyhub-protocol"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "chrono",
+ "serde",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "dalywave-protocol"
 version = "0.2.0"
 dependencies = [
@@ -656,6 +667,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "chrono",
+ "dalyhub-protocol",
  "dalywave-protocol",
  "dalywave-taste",
  "dalywave-textmatch",
@@ -679,6 +691,7 @@ dependencies = [
  "regex",
  "reqwest",
  "ring",
+ "rustix",
  "semver",
  "serde",
  "serde_json",

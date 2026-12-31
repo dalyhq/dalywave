@@ -6,7 +6,7 @@ use axum::{
     Router,
     body::Body,
     extract::State,
-    http::{HeaderValue, StatusCode, header},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -16,7 +16,8 @@ use uuid::Uuid;
 use crate::{
     error::{AppError, AppResult},
     extract::Path,
-    jobs::handlers::request_mirror,
+    jobs::handlers::{MAX_IMAGE_BYTES, request_mirror},
+    routes::hub::from_hub,
     state::AppState,
     storage::{IMAGE_SIZES, IMMUTABLE, StorageError, keys},
 };
@@ -41,12 +42,13 @@ pub fn sized_source(source: &str, size: u32) -> String {
     ),
     responses(
         (status = 200, description = "JPEG; Cache-Control: public, max-age=31536000, immutable", content_type = "image/jpeg"),
-        (status = 302, description = "Копии ещё нет: картинка у Deezer, копия поставлена в очередь"),
+        (status = 302, description = "Копии ещё нет: картинка у Deezer, копия поставлена в очередь; Хабу с токеном моста — сама картинка"),
         (status = 404, description = "Нет такой картинки", body = ErrorBody),
     ),
 )]
 pub async fn image(
     State(st): State<AppState>,
+    headers: HeaderMap,
     Path((kind, id, file)): Path<(String, Uuid, String)>,
 ) -> AppResult<Response> {
     let size: u32 = file
@@ -91,6 +93,10 @@ pub async fn image(
     if let Err(e) = request_mirror(&st.db, owner, id, force).await {
         tracing::warn!(%id, error = %e, "could not queue an image copy");
     }
+    // Хаб за чужими адресами не ходит: ему картинка нужна отсюда
+    if from_hub(&st, &headers).is_some() {
+        return passed(&st, &sized_source(&source, size)).await;
+    }
     // Редирект не кешируется: как только копия появится, адрес должен отдавать её
     Ok((
         StatusCode::FOUND,
@@ -98,6 +104,35 @@ pub async fn image(
             (header::LOCATION, sized_source(&source, size)),
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],
+    )
+        .into_response())
+}
+
+/// Картинка источника как есть — пока своей копии нет.
+async fn passed(st: &AppState, source: &str) -> AppResult<Response> {
+    let silent = |e: reqwest::Error| {
+        tracing::warn!(error = %e.without_url(), "could not fetch an image for DalyHub");
+        AppError::Unavailable("источник картинки не ответил".into())
+    };
+    let res = st.http.get(source).send().await.map_err(silent)?;
+    let kind = res.headers().get(header::CONTENT_TYPE).cloned();
+    let image = kind
+        .as_ref()
+        .and_then(|k| k.to_str().ok())
+        .is_some_and(|k| k.starts_with("image/"));
+    let small = res
+        .content_length()
+        .is_none_or(|n| n <= MAX_IMAGE_BYTES as u64);
+    let (Some(kind), true, true, true) = (kind, image, small, res.status().is_success()) else {
+        return Err(AppError::NotFound);
+    };
+    let bytes = res.bytes().await.map_err(silent)?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, kind),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+        ],
+        bytes,
     )
         .into_response())
 }

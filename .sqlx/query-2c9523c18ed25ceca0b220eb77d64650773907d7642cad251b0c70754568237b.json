@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH recent AS (\n               SELECT pe.started_at, pe.track_id,\n                      (pe.end_reason = 'completed' OR pe.played_ms >= $2::float8 * pe.duration_ms) AS heard,\n                      CASE WHEN pe.context_type = 'playlist' AND pe.context_id IS NOT NULL\n                           THEN 'playlist' ELSE 'album' END AS kind,\n                      CASE WHEN pe.context_type IN ('album', 'playlist') AND pe.context_id IS NOT NULL\n                           THEN pe.context_id ELSE t.album_id::text END AS ref\n               FROM play_events pe JOIN tracks t ON t.id = pe.track_id\n               WHERE pe.user_id = $1 AND pe.source <> 'import'\n                 -- Волна, артист и поиск — не то, что продолжают с места: у волны своя карточка\n                 AND (pe.context_type IS NULL OR pe.context_type IN ('album', 'playlist'))\n               ORDER BY pe.started_at DESC\n               LIMIT 300\n           ), last AS (\n               SELECT DISTINCT ON (kind, ref) kind, ref, started_at, track_id, heard\n               FROM recent WHERE ref IS NOT NULL ORDER BY kind, ref, started_at DESC\n           )\n           SELECT kind AS \"kind!\", ref AS \"ref!\", started_at AS \"at!\", track_id AS \"track!\", heard AS \"heard!\"\n           FROM last ORDER BY started_at DESC LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "ref!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "play_events",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "track!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "play_events",
+            "name": "track_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heard!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "2c9523c18ed25ceca0b220eb77d64650773907d7642cad251b0c70754568237b"
+}
