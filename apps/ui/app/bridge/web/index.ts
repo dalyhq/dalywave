@@ -15,6 +15,7 @@ import { createLive } from './live'
 import { createParty } from './party'
 import { devOutputs, safariOutputs } from './outputs'
 import { devRecognizer } from '../mock/recognize'
+import { stepApi } from '~/utils/trail'
 import { uuid } from '~/utils/web-api'
 
 // По каким путям OpenAPI видно, что раздел уже на сервере
@@ -250,6 +251,7 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
         }
         if (xhr.status >= 200 && xhr.status < 300) resolve(body as T)
         else {
+          stepApi(method, path, xhr.status)
           if (xhr.status === 401) {
             opts.onUnauthorized?.()
             endSession()
@@ -257,7 +259,10 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
           reject(toApiError(xhr.status, body))
         }
       }
-      xhr.onerror = () => reject(toApiError(0, null))
+      xhr.onerror = () => {
+        stepApi(method, path, 0)
+        reject(toApiError(0, null))
+      }
       xhr.onabort = () => reject(new DOMException('Загрузка отменена', 'AbortError'))
       signal?.addEventListener('abort', () => xhr.abort(), { once: true })
       xhr.send(file)
@@ -789,6 +794,7 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
     party: createParty(http),
 
     reportProblem: problem => done(api.POST('/api/problems', { body: problem })),
+    reportFailure: failure => done(api.POST('/api/errors', { body: failure })),
 
     admin: {
       health: () => unwrap(api.GET('/api/healthz')),
@@ -827,6 +833,12 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
       preview: trackId => unwrap(api.GET('/api/admin/tracks/{id}/preview', { params: { path: { id: trackId } } })),
       clipReports: () => unwrap(api.GET('/api/admin/clips/reports')),
       problems: (all = false) => unwrap(api.GET('/api/admin/problems', { params: { query: { all } } })),
+      problemShot: async (id) => {
+        // Токен приложения в <img src> не передать
+        const res = await http.raw('GET', `/api/admin/problems/${id}/shot`)
+        if (!res.ok) throw toApiError(res.status, null)
+        return URL.createObjectURL(await res.blob())
+      },
       resolveProblem: id => done(api.POST('/api/admin/problems/{id}/resolve', { params: { path: { id } } })),
       sources: () => unwrap(api.GET('/api/admin/sources')),
       checkDownload: trackId => unwrap(api.POST('/api/admin/sources/check', { body: { trackId } })),

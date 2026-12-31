@@ -167,6 +167,9 @@ NSIS при этом закрывает приложение и открывае
 4. Stream Deck: `make release-streamdeck NOTES="…"` — плагин той же версии (`apps/streamdeck`,
    `bun run pack`) уходит как платформа `streamdeck/universal`, без подписи; на сайте — карточка
    «Stream Deck». `make release` делает это сам после Mac.
+5. Sentry: `make release-sentry`, когда в Actions позеленеют «Образы» — выпуск `dalywave@<версия>`,
+   карты кода сайта, таблица имён Android и символы Apple: ошибки покажут строку исходника. Нужен
+   вход `sentry auth login` на этом Mac.
 
 Установщик выпуска (`.dmg`; на Windows — тот же `-setup.exe`) люди скачивают с сайта: меню
 аккаунта → «Приложения для компьютера» (`/api/downloads`, только вошедшим с ролью). Выпуск без

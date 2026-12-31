@@ -463,6 +463,10 @@ pub struct ServerSettings {
     pub clips: crate::admin_settings::ClipSettings,
     /// Сообщения о проблемах уходят и разработчикам; `false` — у всех остаются на сервере.
     pub problems_to_developers: bool,
+    /// Ошибки приложений уходят разработчикам сами; по умолчанию выключено.
+    pub errors_to_developers: bool,
+    /// К сообщениям и ошибкам добавляется адрес сервера; по умолчанию — только случайный номер установки.
+    pub address_to_developers: bool,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -479,6 +483,10 @@ pub struct ServerSettingsPatch {
     pub clips: Option<crate::admin_settings::ClipSettingsPatch>,
     #[serde(default)]
     pub problems_to_developers: Option<bool>,
+    #[serde(default)]
+    pub errors_to_developers: Option<bool>,
+    #[serde(default)]
+    pub address_to_developers: Option<bool>,
 }
 
 // ───────────── Своя музыка ─────────────

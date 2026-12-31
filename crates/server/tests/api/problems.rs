@@ -4,10 +4,12 @@ use std::sync::{Arc, Mutex};
 
 use axum::{
     Router,
+    body::Bytes,
     extract::State,
     http::{Method, StatusCode},
     routing::post,
 };
+use base64::{Engine, prelude::BASE64_STANDARD};
 use dalywave_server::problems::Dsn;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -17,7 +19,21 @@ use crate::common::{Auth, TestApp};
 #[derive(Clone, Default)]
 struct Receiver {
     got: Arc<Mutex<Vec<Value>>>,
+    /// Посылки целиком: в них бывает снимок.
+    raw: Arc<Mutex<Vec<Bytes>>>,
     answers: Arc<Mutex<Vec<StatusCode>>>,
+}
+
+fn jpeg() -> Vec<u8> {
+    let mut out = std::io::Cursor::new(vec![]);
+    image::RgbImage::from_pixel(2000, 1000, image::Rgb([20, 40, 60]))
+        .write_to(&mut out, image::ImageFormat::Jpeg)
+        .unwrap();
+    // Метка EXIF сразу после начала файла: на её месте у снимков с телефона лежат координаты
+    let mut data = out.into_inner();
+    let exif = b"\xff\xe1\x00\x14Exif\0\0secret place";
+    data.splice(2..2, exif.iter().copied());
+    data
 }
 
 impl Receiver {
@@ -28,9 +44,11 @@ impl Receiver {
         let router = Router::new()
             .route(
                 "/api/1/envelope/",
-                post(|State(r): State<Receiver>, b: String| async move {
-                    let event = serde_json::from_str(b.lines().nth(2).unwrap()).unwrap();
+                post(|State(r): State<Receiver>, b: Bytes| async move {
+                    let event = b.split(|c| *c == b'\n').nth(2).unwrap();
+                    let event = serde_json::from_slice(event).unwrap();
                     r.got.lock().unwrap().push(event);
+                    r.raw.lock().unwrap().push(b);
                     let mut answers = r.answers.lock().unwrap();
                     if answers.is_empty() {
                         StatusCode::OK
@@ -141,10 +159,22 @@ async fn developers_get_no_person_and_no_server(db: PgPool) {
     assert_eq!(
         keys,
         [
-            "contexts", "event_id", "level", "platform", "release", "sdk", "tags"
+            "breadcrumbs",
+            "contexts",
+            "event_id",
+            "level",
+            "platform",
+            "release",
+            "sdk",
+            "tags",
+            "timestamp",
+            "user"
         ]
     );
     assert!(!got[0].to_string().contains("vera"));
+    // Иначе Sentry допишет город сервера
+    assert_eq!(got[0]["user"], json!({ "geo": {} }));
+    assert_eq!(got[0]["sdk"]["settings"]["infer_ip"], "never");
 
     // Sentry не ответил: то же сообщение уходит снова с тем же id
     sqlx::query("UPDATE problems SET send_at = now()")
@@ -235,4 +265,173 @@ async fn a_person_or_the_admin_turns_sending_off(db: PgPool) {
     let items = res.body["items"].as_array().unwrap();
     assert!(items.iter().all(|p| p["waiting"] == false));
     assert_eq!(receiver.got().len(), 1);
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn a_report_carries_versions_steps_and_a_clean_shot(db: PgPool) {
+    let (receiver, url) = Receiver::start(&[]).await;
+    let app = TestApp::with(db, |c| c.problems = Some(Dsn::parse(&url).unwrap())).await;
+    let listener = app.listener("vera").await;
+    let (_, admin) = app.admin("boss").await;
+    let bad = json!({ "text": "Тихо", "shot": BASE64_STANDARD.encode("не картинка") });
+    let res = app.post("/api/problems", bad, &listener).await;
+    assert_eq!(res.status, StatusCode::BAD_REQUEST);
+
+    let body = json!({
+        "text": "Тихо", "screen": "player", "app": "0.1.9 (7)",
+        "shot": BASE64_STANDARD.encode(jpeg()),
+        "trail": [
+            { "ago": 9, "kind": "screen", "what": "album" },
+            { "ago": 4, "kind": "api", "what": "GET /api/albums/42?q=Маяк 502" },
+            { "ago": 1, "kind": "screen", "what": "Ночной Трамвай" },
+        ],
+    });
+    let res = app.post("/api/problems", body, &listener).await;
+    assert_eq!(res.status, StatusCode::NO_CONTENT, "{}", res.text);
+
+    let got = receiver.wait(1).await;
+    assert_eq!(got[0]["release"], "dalywave@0.1.9");
+    assert_eq!(got[0]["tags"]["client.version"], "0.1.9 (7)");
+    assert_eq!(
+        got[0]["tags"]["server.version"],
+        dalywave_server_version(&app, &listener).await
+    );
+    assert_eq!(
+        got[0]["contexts"]["steps"]["before"],
+        "-9s album\n-4s GET /api/albums/{id} 502"
+    );
+    let crumbs = got[0]["breadcrumbs"]["values"].as_array().unwrap();
+    assert_eq!(crumbs.len(), 2);
+    assert_eq!(crumbs[1]["category"], "api");
+
+    let res = app.get("/api/admin/problems", &admin).await;
+    let p = &res.body["items"][0];
+    assert_eq!(p["shot"], true);
+    assert_eq!(p["trail"][1]["what"], "GET /api/albums/{id} 502");
+    let uri = format!("/api/admin/problems/{}/shot", p["id"].as_str().unwrap());
+    assert_eq!(app.get(&uri, &listener).await.status, StatusCode::FORBIDDEN);
+    let raw = receiver.raw.lock().unwrap()[0].clone();
+    let at = raw
+        .windows(3)
+        .position(|w| w == b"\xff\xd8\xff")
+        .expect("снимок в посылке");
+    let sent = &raw[at..raw.len() - 1];
+    assert!(!sent.windows(6).any(|w| w == b"secret"));
+    let img = image::load_from_memory(sent).unwrap();
+    assert_eq!((img.width(), img.height()), (1600, 800));
+    let head = String::from_utf8_lossy(&raw[..at]).into_owned();
+    assert!(
+        head.contains("screenshot.jpg") && head.contains(&format!("\"length\":{}", sent.len()))
+    );
+    let kept: Vec<u8> = sqlx::query_scalar("SELECT shot FROM problems")
+        .fetch_one(&app.state.db)
+        .await
+        .unwrap();
+    assert_eq!(kept, sent);
+    let missing = format!("/api/admin/problems/{}/shot", uuid::Uuid::now_v7());
+    assert_eq!(
+        app.get(&missing, &admin).await.status,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn the_server_address_needs_a_yes(db: PgPool) {
+    let (receiver, url) = Receiver::start(&[]).await;
+    let app = TestApp::with(db, |c| {
+        c.problems = Some(Dsn::parse(&url).unwrap());
+    })
+    .await;
+    let listener = app.listener("vera").await;
+    let (_, admin) = app.admin("boss").await;
+    let set = async |on: bool| {
+        let patch = json!({ "errorsToDevelopers": true, "addressToDevelopers": on });
+        app.call(Method::PATCH, "/api/admin/settings", Some(patch), &admin)
+            .await
+    };
+    let send = async |n: usize| {
+        tell(&app, "Тихо", &listener).await;
+        receiver.wait(n - 1).await;
+        let body = json!({ "kind": "TypeError", "message": "x" });
+        app.post("/api/errors", body, &listener).await;
+        receiver.wait(n).await
+    };
+    let settings = app.get("/api/admin/settings", &admin).await;
+    assert_eq!(settings.body["addressToDevelopers"], false);
+
+    set(false).await;
+    let off = send(2).await;
+    let id: uuid::Uuid = sqlx::query_scalar("SELECT installation FROM server_settings")
+        .fetch_one(&app.state.db)
+        .await
+        .unwrap();
+    assert_eq!(off.len(), 2);
+    for (event, raw) in off.iter().zip(receiver.raw.lock().unwrap().iter()) {
+        assert_eq!(event["tags"]["server.id"], id.to_string());
+        assert!(!String::from_utf8_lossy(raw).contains("localhost:3400"));
+    }
+
+    assert_eq!(set(true).await.body["addressToDevelopers"], true);
+    let on = send(4).await;
+    assert_eq!(on.len(), 4);
+    for event in &on[2..] {
+        assert_eq!(event["tags"]["server.id"], id.to_string());
+        assert_eq!(event["tags"]["server.url"], "http://localhost:3400");
+    }
+}
+
+async fn dalywave_server_version(app: &TestApp, auth: &Auth) -> Value {
+    app.get("/api/healthz", auth).await.body["version"].clone()
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn app_errors_leave_only_when_both_agree(db: PgPool) {
+    let (receiver, url) = Receiver::start(&[]).await;
+    let app = TestApp::with(db, |c| c.problems = Some(Dsn::parse(&url).unwrap())).await;
+    let listener = app.listener("vera").await;
+    let (_, admin) = app.admin("boss").await;
+    let fail = async |message: &str| {
+        let body = json!({
+            "kind": "TypeError", "message": message, "screen": "player", "app": "0.1.9",
+            "frames": [{ "file": "_nuxt/a.js", "function": "play", "line": 1, "column": 42 }],
+        });
+        app.post("/api/errors", body, &listener).await.status
+    };
+
+    // По умолчанию выключено
+    let me = app.get("/api/auth/me", &listener).await;
+    assert_eq!(me.body["errors"], false);
+    assert_eq!(fail("Первая").await, StatusCode::NO_CONTENT);
+
+    let on = json!({ "errorsToDevelopers": true });
+    let res = app
+        .call(Method::PATCH, "/api/admin/settings", Some(on), &admin)
+        .await;
+    assert_eq!(res.body["errorsToDevelopers"], true);
+    let me = app.get("/api/auth/me", &listener).await;
+    assert_eq!(me.body["errors"], true);
+
+    // Человек выключил у себя
+    for (share, message) in [(false, "Вторая"), (true, "Нет vera на music.example.org")]
+    {
+        let patch = json!({ "shareProblems": share });
+        app.call(Method::PATCH, "/api/settings", Some(patch), &listener)
+            .await;
+        assert_eq!(fail(message).await, StatusCode::NO_CONTENT);
+    }
+    let got = receiver.wait(1).await;
+    assert_eq!(got.len(), 1);
+    let error = &got[0]["exception"]["values"][0];
+    assert_eq!(error["value"], "Нет [name] на [address]");
+    assert_eq!(
+        error["stacktrace"]["frames"][0]["filename"],
+        "app:///_nuxt/a.js"
+    );
+    assert_eq!(got[0]["platform"], "javascript");
+    assert_eq!(got[0]["user"], json!({ "geo": {} }));
+
+    for _ in 0..9 {
+        assert_eq!(fail("Ещё").await, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(fail("Лишняя").await, StatusCode::TOO_MANY_REQUESTS);
 }

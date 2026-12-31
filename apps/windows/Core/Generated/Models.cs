@@ -1084,6 +1084,28 @@ public enum ExportFormat {
     [Word("zip")] Zip,
 }
 
+/// <summary>Строка стека.</summary>
+public sealed record FailureFrame {
+    /// <summary>Адрес в памяти: у Apple вместо имён, их Sentry находит по dSYM.</summary>
+    public long? Address { get; init; }
+    public long? Column { get; init; }
+    /// <summary>Файл сборки (`_nuxt/x.js`) или исходника (`Player.kt`).</summary>
+    public string? File { get; init; }
+    public string? Function { get; init; }
+    public FailureImage? Image { get; init; }
+    public long? Line { get; init; }
+    /// <summary>Класс: у Kotlin и C#.</summary>
+    public string? Module { get; init; }
+}
+
+/// <summary>Загруженный в память файл программы.</summary>
+public sealed record FailureImage {
+    /// <summary>Куда загружен.</summary>
+    public long Base { get; init; }
+    public string Name { get; init; } = "";
+    public string Uuid { get; init; } = "";
+}
+
 public sealed record FeedbackEvent {
     public string? ArtistId { get; init; }
     public string At { get; init; } = "";
@@ -1886,6 +1908,8 @@ public sealed record Me {
     /// <summary>Общий аккаунт публичного демо: пароль, логин, входы, удаление аккаунта и админка закрыты.</summary>
     public bool? Demo { get; init; }
     public Device? Device { get; init; }
+    /// <summary>Ошибки приложения отправлять через `POST /api/errors`: включил администратор. Действует, пока человек не выключил `shareProblems`.</summary>
+    public bool? Errors { get; init; }
     public Arr<Permission> Permissions { get; init; } = [];
     public ProblemReaders? Problems { get; init; }
     public Arr<Role> Roles { get; init; } = [];
@@ -1945,6 +1969,21 @@ public sealed record NewDeviceDownload {
     public string? RefId { get; init; }
 }
 
+/// <summary>`POST /api/errors`: ошибка приложения.</summary>
+public sealed record NewFailure {
+    public string? App { get; init; }
+    /// <summary>Приложение закрылось само.</summary>
+    public bool? Crash { get; init; }
+    /// <summary>Стек: первой — строка, где упало.</summary>
+    public Arr<FailureFrame>? Frames { get; init; }
+    /// <summary>Вид ошибки: `TypeError`.</summary>
+    public string Kind { get; init; } = "";
+    public string? Message { get; init; }
+    public string? Screen { get; init; }
+    public string? System { get; init; }
+    public Arr<ProblemStep>? Trail { get; init; }
+}
+
 public sealed record NewFriendRequest {
     public string UserId { get; init; } = "";
 }
@@ -1964,14 +2003,18 @@ public sealed record NewPlaylistFolder {
 
 /// <summary>`POST /api/problems`.</summary>
 public sealed record NewProblem {
-    /// <summary>Версия приложения; у сайта она та же, что у сервера.</summary>
+    /// <summary>Версия приложения или сайта.</summary>
     public string? App { get; init; }
     /// <summary>Вид экрана, а не адрес: `player`, `album`, `settings`.</summary>
     public string? Screen { get; init; }
+    /// <summary>Снимок экрана в base64 (JPEG, PNG или WebP), если человек его приложил.</summary>
+    public string? Shot { get; init; }
     /// <summary>Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам.</summary>
     public string? System { get; init; }
     /// <summary>До 2000 знаков.</summary>
     public string Text { get; init; } = "";
+    /// <summary>Последние шаги, старые первыми; сервер берёт не больше 30.</summary>
+    public Arr<ProblemStep>? Trail { get; init; }
 }
 
 /// <summary>Новое сочетание — в конец ряда.</summary>
@@ -2440,6 +2483,23 @@ public enum ProblemReaders {
     Unknown,
     [Word("server")] Server,
     [Word("developers")] Developers,
+}
+
+/// <summary>Шаг перед проблемой.</summary>
+public sealed record ProblemStep {
+    /// <summary>Сколько секунд назад.</summary>
+    public long Ago { get; init; }
+    public ProblemStepKind Kind { get; init; }
+    /// <summary>Вид экрана (`player`) или отказ сервера (`GET /api/albums/42 502`; `0` — нет связи). Номера и названия из адреса сервер убирает.</summary>
+    public string What { get; init; } = "";
+}
+
+[JsonConverter(typeof(Wire<ProblemStepKind>))]
+public enum ProblemStepKind {
+    /// <summary>Значение, которого это приложение ещё не знает</summary>
+    Unknown,
+    [Word("screen")] Screen,
+    [Word("api")] Api,
 }
 
 /// <summary>Канал доставки push.</summary>

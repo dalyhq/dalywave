@@ -18,6 +18,8 @@ public abstract record Route {
 
     /// <summary>Во весь экран: без разделов и панели плеера</summary>
     public bool Immersive => this is Discover or Rewind;
+    /// <summary>Вид экрана без номеров и названий: для сообщения о проблеме</summary>
+    public string Kind => this is Page p ? "settings-" + Steps.Word($"{p.Which}") : Steps.Word(GetType().Name);
     /// <summary>Адрес страницы сайта — экран приложения</summary>
     public static Route? Of(string path) {
         var (p, q) = path.Split('?', 2) is [var a, var b] ? (a, b) : (path, "");
@@ -75,6 +77,8 @@ public sealed class Router : Model {
     private Place Top => Path(Tab)[^1];
     /// <summary>Экран занимает всё: разделы и панель плеера прячутся. Решает только то, что сейчас открыто</summary>
     public bool Immersive => Top.Route?.Immersive == true;
+    /// <summary>Что на экране сейчас — только вид</summary>
+    public string Here => Party ? "party" : Player ? "player" : Top.Route?.Kind ?? Steps.Word($"{Tab.Kind}");
     private void Set(Tab tab, Arr<Place> p) { paths[tab] = p; changed.Value++; }
     private void Leave(Tab tab) { if (paths.TryGetValue(tab, out var p) && p[^1].Route?.Immersive == true) Set(tab, p.Take(p.Count - 1).ToArr()); }
 

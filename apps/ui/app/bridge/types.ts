@@ -29,7 +29,7 @@ import type {
   WaveExplain,
   FriendList, FriendProfile, FriendRequestResult, InviteLink, PeopleList, PersonCard, Privacy, PrivacyPatch, PlaylistInvite,
   DescribeBrief, DescribePreview, DescribedPlaylist, SaveDescribed,
-  AlbumMotion, TrackClip, ClipView, ClipChoice, ClipReportList, NewProblem, ProblemList,
+  AlbumMotion, TrackClip, ClipView, ClipChoice, ClipReportList, NewFailure, NewProblem, ProblemList,
   AppDownloads,
   ConnectDevicePatch, ConnectDevices,
 } from '~/api/types'
@@ -1024,6 +1024,9 @@ export interface Bridge {
   /** «Сообщить о проблеме»: увидит администратор, а разработчикам уйдёт текст без личного */
   reportProblem(problem: NewProblem): Promise<void>
 
+  /** Ошибка сайта; выключено — сервер её забудет */
+  reportFailure(failure: NewFailure): Promise<void>
+
   admin: {
     health(): Promise<Health>
     overview(): Promise<AdminOverview>
@@ -1073,6 +1076,8 @@ export interface Bridge {
     clipReports(): Promise<ClipReportList>
     /** Сообщения о проблемах: открытые, с `all` — и решённые */
     problems(all?: boolean): Promise<ProblemList>
+    /** Снимок экрана из сообщения — адрес для `<img>`; убрать — `URL.revokeObjectURL` */
+    problemShot(id: string): Promise<string>
     resolveProblem(id: string): Promise<void>
     sources(): Promise<Sources>
     checkDownload(trackId?: string): Promise<AdminAcquisition>

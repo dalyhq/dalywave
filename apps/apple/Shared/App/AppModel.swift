@@ -7,7 +7,7 @@ import SwiftUI
 final class AppModel {
     enum Phase: Equatable { case starting, server, login, waiting, ready, broken(String) }
 
-    private(set) var phase = Phase.starting
+    private(set) var phase = Phase.starting { didSet { if phase != oldValue { Steps.screen(phase == .ready ? router.here : Steps.word(phase)) } } }
     private(set) var server = ServerInfo() { didSet { motion.server = URL(string: server.url) } }
     private(set) var session: AppSession?
     private(set) var me: Me?
@@ -126,6 +126,7 @@ final class AppModel {
         unread = await n?.unread ?? unread
         privacy = await v ?? privacy
         config = await c ?? config
+        Crashes.start(self)
     }
 
     func recheck() async { await settle() }

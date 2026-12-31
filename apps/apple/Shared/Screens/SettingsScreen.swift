@@ -521,7 +521,7 @@ private struct AboutSettings: View {
                 Section {
                     Button(t("components.settings.Problem.title")) { app.router.sheet = .problem }.foregroundStyle(Ink.text1)
                     if app.me?.problems == .developers {
-                        Toggle(isOn: Binding { app.account?.shareProblems ?? true } set: { app.setAccount(["shareProblems": .bool($0)]) }) { Hinted(t("components.settings.Problem.share"), t("components.settings.Problem.shareNote")) }
+                        Toggle(isOn: Binding { app.account?.shareProblems ?? true } set: { app.setAccount(["shareProblems": .bool($0)]) }) { Hinted(t("components.settings.Problem.share"), t("components.settings.Problem." + (app.me?.errors == true ? "shareErrors" : "shareNote"))) }
                     }
                 }
             }

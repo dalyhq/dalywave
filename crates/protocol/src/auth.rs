@@ -334,6 +334,10 @@ pub struct Me {
     /// «Сообщить о проблеме»: кто прочтёт. `null` — сообщать нельзя (демо, человек без ролей).
     #[serde(default)]
     pub problems: Option<ProblemReaders>,
+    /// Ошибки приложения отправлять через `POST /api/errors`: включил администратор. Действует, пока
+    /// человек не выключил `shareProblems`.
+    #[serde(default)]
+    pub errors: bool,
 }
 
 /// Начало входа приложения через системный браузер. Параметры — в духе OAuth (snake_case).

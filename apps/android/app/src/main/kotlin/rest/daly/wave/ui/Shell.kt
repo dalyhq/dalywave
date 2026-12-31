@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import rest.daly.wave.api.TrackAnalysis
 import rest.daly.wave.api.obj
 import rest.daly.wave.app.*
+import rest.daly.wave.core.Steps
 import rest.daly.wave.core.artistLine
 import rest.daly.wave.core.fullTitle
 import rest.daly.wave.core.t
@@ -65,6 +66,8 @@ import kotlin.coroutines.cancellation.CancellationException
             val dark = !LocalLight.current || app.router.player || app.router.top.let { it is Route.Discover || it is Route.Rewind || it is Route.Party }
             SideEffect { (view.context as? Activity)?.window?.let { w -> WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } }
             Rhythm()
+            val here = if (app.phase != Phase.ready) app.phase.name else if (app.router.player) "player" else app.router.top.kind
+            LaunchedEffect(here) { Steps.screen(here) }
             LaunchedEffect(app.phase) { if (app.phase == Phase.ready) Push.ready() }
             Box(Modifier.fillMaxSize().background(Ink.ink1)) {
                 AnimatedContent(app.phase, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }) { phase ->

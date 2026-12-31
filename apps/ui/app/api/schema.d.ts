@@ -415,6 +415,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/problems/{id}/shot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reco": {
         parameters: {
             query?: never;
@@ -1561,6 +1577,22 @@ export interface paths {
         get: operations["embed_clip"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["failed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5890,6 +5922,35 @@ export interface components {
              */
             weight: number;
         };
+        /** @description Строка стека. */
+        FailureFrame: {
+            /**
+             * Format: int64
+             * @description Адрес в памяти: у Apple вместо имён, их Sentry находит по dSYM.
+             */
+            address?: number | null;
+            /** Format: int32 */
+            column?: number | null;
+            /** @description Файл сборки (`_nuxt/x.js`) или исходника (`Player.kt`). */
+            file?: string | null;
+            function?: string | null;
+            image?: components["schemas"]["FailureImage"] | null;
+            /** Format: int32 */
+            line?: number | null;
+            /** @description Класс: у Kotlin и C#. */
+            module?: string | null;
+        };
+        /** @description Загруженный в память файл программы. */
+        FailureImage: {
+            /**
+             * Format: int64
+             * @description Куда загружен.
+             */
+            base: number;
+            name: string;
+            /** Format: uuid */
+            uuid: string;
+        };
         FeedbackEvent: {
             /** Format: uuid */
             artistId?: string | null;
@@ -7161,6 +7222,11 @@ export interface components {
             /** @description Общий аккаунт публичного демо: пароль, логин, входы, удаление аккаунта и админка закрыты. */
             demo?: boolean;
             device: components["schemas"]["Device"] | null;
+            /**
+             * @description Ошибки приложения отправлять через `POST /api/errors`: включил администратор. Действует, пока
+             *     человек не выключил `shareProblems`.
+             */
+            errors?: boolean;
             permissions: components["schemas"]["Permission"][];
             problems?: components["schemas"]["ProblemReaders"] | null;
             roles: components["schemas"]["Role"][];
@@ -7344,6 +7410,20 @@ export interface components {
             /** @description Например «Mac Захара». */
             name: string;
         };
+        /** @description `POST /api/errors`: ошибка приложения. */
+        NewFailure: {
+            app?: string | null;
+            /** @description Приложение закрылось само. */
+            crash?: boolean;
+            /** @description Стек: первой — строка, где упало. */
+            frames?: components["schemas"]["FailureFrame"][];
+            /** @description Вид ошибки: `TypeError`. */
+            kind: string;
+            message?: string;
+            screen?: string | null;
+            system?: string | null;
+            trail?: components["schemas"]["ProblemStep"][];
+        };
         NewFriendRequest: {
             /** Format: uuid */
             userId: string;
@@ -7372,14 +7452,18 @@ export interface components {
         };
         /** @description `POST /api/problems`. */
         NewProblem: {
-            /** @description Версия приложения; у сайта она та же, что у сервера. */
+            /** @description Версия приложения или сайта. */
             app?: string | null;
             /** @description Вид экрана, а не адрес: `player`, `album`, `settings`. */
             screen?: string | null;
+            /** @description Снимок экрана в base64 (JPEG, PNG или WebP), если человек его приложил. */
+            shot?: string | null;
             /** @description Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам. */
             system?: string | null;
             /** @description До 2000 знаков. */
             text: string;
+            /** @description Последние шаги, старые первыми; сервер берёт не больше 30. */
+            trail?: components["schemas"]["ProblemStep"][];
         };
         /** @description Новый свой аккаунт от админа. */
         NewUser: {
@@ -7908,9 +7992,12 @@ export interface components {
              */
             sentAt: string | null;
             server: string;
+            /** @description Есть снимок: `GET /api/admin/problems/{id}/shot`. */
+            shot: boolean;
             system: string | null;
             /** @description Как написал человек. */
             text: string;
+            trail: components["schemas"]["ProblemStep"][];
             /** Format: uuid */
             userId: string;
             userName: string;
@@ -7928,6 +8015,22 @@ export interface components {
          * @enum {string}
          */
         ProblemReaders: "server" | "developers";
+        /** @description Шаг перед проблемой. */
+        ProblemStep: {
+            /**
+             * Format: int32
+             * @description Сколько секунд назад.
+             */
+            ago: number;
+            kind: components["schemas"]["ProblemStepKind"];
+            /**
+             * @description Вид экрана (`player`) или отказ сервера (`GET /api/albums/42 502`; `0` — нет связи). Номера и
+             *     названия из адреса сервер убирает.
+             */
+            what: string;
+        };
+        /** @enum {string} */
+        ProblemStepKind: "screen" | "api";
         /** @description Подключённый провайдер OIDC. */
         ProviderInfo: {
             /** @description Claim ролей или групп; `null` — провайдер не выдаёт админов. */
@@ -8971,8 +9074,12 @@ export interface components {
             url: string | null;
         };
         ServerSettings: {
+            /** @description К сообщениям и ошибкам добавляется адрес сервера; по умолчанию — только случайный номер установки. */
+            addressToDevelopers: boolean;
             /** @description Клипы вместо обложки. */
             clips: components["schemas"]["ClipSettings"];
+            /** @description Ошибки приложений уходят разработчикам сами; по умолчанию выключено. */
+            errorsToDevelopers: boolean;
             /** @description Что докачивать по новой подписке, если человек не выбрал сам. */
             followPolicy: components["schemas"]["DownloadPolicy"];
             /** @description Сообщения о проблемах уходят и разработчикам; `false` — у всех остаются на сервере. */
@@ -8987,7 +9094,9 @@ export interface components {
         };
         /** @description Изменение настроек: только переданные поля. */
         ServerSettingsPatch: {
+            addressToDevelopers?: boolean | null;
             clips?: components["schemas"]["ClipSettingsPatch"] | null;
+            errorsToDevelopers?: boolean | null;
             followPolicy?: components["schemas"]["DownloadPolicy"] | null;
             problemsToDevelopers?: boolean | null;
             /**
@@ -11610,6 +11719,47 @@ export interface operations {
                 };
             };
             /** @description Нет такого сообщения */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    shot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description id сообщения */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Снимок экрана */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": number[];
+                };
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Нет такого сообщения или снимка */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -14847,6 +14997,46 @@ export interface operations {
             };
             /** @description `clip_preparing`: отрывок нарезается — спросить ещё раз позже; или Deezer не ответил */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    failed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFailure"];
+            };
+        };
+        responses: {
+            /** @description Принято. Отправка выключена администратором или человеком — ошибка забыта */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Человек без ролей */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Больше десяти ошибок в минуту */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19449,7 +19639,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Текст пустой или длиннее 2000 знаков */
+            /** @description Текст пустой или длиннее 2000 знаков, снимок — не картинка */
             400: {
                 headers: {
                     [name: string]: unknown;

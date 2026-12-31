@@ -42,6 +42,7 @@ sealed partial class App : Application, IXamlMetadataProvider {
     public MainWindow Window { get; private set; } = null!;
     public Sheets Sheets { get; private set; } = null!;
     public MiniWindow Mini { get; private set; } = null!;
+    public Crashes Crashes { get; } = new();
     private Tray? tray;
     public Tray? Tray => tray;
     private MediaKeys? keys;
@@ -49,8 +50,9 @@ sealed partial class App : Application, IXamlMetadataProvider {
     public App(Args args) {
         (Now, Args) = (this, args);
         RequestedTheme = ApplicationTheme.Dark;
-        UnhandledException += (_, e) => { Log(e.Exception); e.Handled = true; };
-        TaskScheduler.UnobservedTaskException += (_, e) => { Log(e.Exception); e.SetObserved(); };
+        UnhandledException += (_, e) => { Caught(e.Exception); e.Handled = true; };
+        TaskScheduler.UnobservedTaskException += (_, e) => { Caught(e.Exception); e.SetObserved(); };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception x) { Crashes.Fall(x); Log(x); } };
     }
     public IXamlType GetXamlType(Type type) => types.GetXamlType(type);
     public IXamlType GetXamlType(string fullName) => types.GetXamlType(fullName);
@@ -59,24 +61,27 @@ sealed partial class App : Application, IXamlMetadataProvider {
     /// <summary>Чуть позже, в потоке окна. Звать можно из любого потока</summary>
     public static void Later(Action work) => Now.queue.TryEnqueue(() => Safe(work));
     /// <summary>Ошибку из очереди окна WinUI не отдаёт в UnhandledException, а закрывает приложение: ловим сами</summary>
-    private static void Safe(Action work) { try { work(); } catch (Exception e) { Log(e); } }
+    private static void Safe(Action work) { try { work(); } catch (Exception e) { Caught(e); } }
+    /// <summary>Неожиданная ошибка, которую пережили</summary>
+    private static void Caught(Exception e) { Now.Crashes.Hear(e); Log(e); }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args) {
         // Не открылось — говорим и выходим: невидимый процесс мешал бы и новому запуску, и удалению
-        try { Start(); } catch (Exception e) { Log(e); if (Args["tray"] == null && Args["steps"] == null) MessageBox(0, e.Message, Places.Name, 0x10); Environment.Exit(1); }
+        try { Start(); } catch (Exception e) { Crashes.Fall(e); Log(e); if (Args["tray"] == null && Args["steps"] == null) MessageBox(0, e.Message, Places.Name, 0x10); Environment.Exit(1); }
     }
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern int MessageBox(nint window, string text, string title, uint kind);
     private void Start() {
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Pulse.Later = work => queue.TryEnqueue(DispatcherQueuePriority.High, () => Safe(work));
-        Owner.Failed = Log; if (!Places.Shipped) Missing = k => Log(new KeyNotFoundException($"нет слова «{k}»"));
+        Owner.Failed = Caught; if (!Places.Shipped) Missing = k => Log(new KeyNotFoundException($"нет слова «{k}»"));
         // Человек мог уже перейти на другой экран, а ошибка сети — обычное дело: в журнал, не на экран
         Client.Log = line => System.Diagnostics.Debug.WriteLine(line);
         Sheets = new Sheets();
         var prefs = new Prefs(new Store(Path.Combine(Places.Data, "windows.json")));
         Speak(prefs.Locale);
         var host = new Host();
-        Model = new AppModel(Host.Config(prefs), host, prefs, Later) { Browse = Host.Browse, HostEvent = Heard };
+        Model = new AppModel(Host.Config(prefs), host, prefs, Later) { Browse = Host.Browse, HostEvent = Heard, Settled = () => Crashes.Send(Model) };
+        Effect(() => Model.Phase == Phase.Ready ? Model.Router.Here : Steps.Word($"{Model.Phase}"), Steps.Screen);
         host.Attach(Model);
         WaveEngine.Shared.Levels = Model.Player.Levels;
         // Запустила сама Windows: окна никто не просил

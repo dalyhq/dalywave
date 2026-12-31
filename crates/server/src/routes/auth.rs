@@ -192,6 +192,7 @@ pub(crate) async fn me_for(
     Ok(Me {
         user: user.public(),
         problems: problems::readers(st, &roles, demo).await?,
+        errors: problems::errors(st, &roles, demo).await?,
         permissions: permissions(&roles),
         roles,
         via,
@@ -923,6 +924,7 @@ pub async fn me(State(st): State<AppState>, principal: Principal) -> AppResult<J
     Ok(Json(Me {
         permissions: principal.permissions(),
         problems: problems::readers(&st, &principal.roles, principal.demo).await?,
+        errors: problems::errors(&st, &principal.roles, principal.demo).await?,
         user: principal.user,
         roles: principal.roles,
         via: principal.via,

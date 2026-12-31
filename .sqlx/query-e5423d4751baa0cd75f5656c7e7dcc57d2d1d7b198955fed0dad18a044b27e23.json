@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT installation, address_to_developers FROM server_settings WHERE id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "installation",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "server_settings",
+            "name": "installation"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "address_to_developers",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "server_settings",
+            "name": "address_to_developers"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e5423d4751baa0cd75f5656c7e7dcc57d2d1d7b198955fed0dad18a044b27e23"
+}

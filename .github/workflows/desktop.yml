@@ -2,7 +2,7 @@ name: Приложения
 
 # Нативные приложения (docs/native/plan.md): Windows с загрузчиком музыки (services/fetcher/SIDECAR.md),
 # Android, Mac и iPhone. Запуск — вручную или из `make release`. Без «Выпустить» это проверка, что всё
-# собирается: готовые файлы никуда не уходят, даже в артефакты — у публичного репозитория их скачает любой.
+# собирается: готовые приложения никуда не уходят, даже в артефакты — у публичного репозитория их скачает любой.
 #
 # С «Выпустить» Windows и Android уходят на сервер обновлений: файл — в R2 по ссылке от сервера, затем
 # регистрация выпуска (apps/shell/README.md, «Выпуск»). Установщик — тот же файл: его скачивают с сайта.
@@ -191,6 +191,15 @@ jobs:
             echo "::warning::Нет ANDROID_KEYSTORE_BASE64 — APK без подписи"
           fi
           bash ./gradlew --no-daemon assembleRelease
+
+      # Имена классов и функций для ошибок в Sentry (make release-sentry): код открыт, скрывать в ней нечего
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish
+        with:
+          name: android-mapping
+          path: apps/android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - uses: oven-sh/setup-bun@v2
         if: inputs.publish && env.ANDROID_KEYSTORE_BASE64 != ''

@@ -2489,6 +2489,62 @@ enum ExportFormat: String, Codable, Hashable, Sendable, CaseIterable {
     }
 }
 
+/// Строка стека.
+struct FailureFrame: Codable, Hashable, Sendable {
+    /// Адрес в памяти: у Apple вместо имён, их Sentry находит по dSYM.
+    var address: Int?
+    var column: Int?
+    /// Файл сборки (`_nuxt/x.js`) или исходника (`Player.kt`).
+    var file: String?
+    var function: String?
+    var image: FailureImage?
+    var line: Int?
+    /// Класс: у Kotlin и C#.
+    var module: String?
+
+    init(address: Int? = nil, column: Int? = nil, file: String? = nil, function: String? = nil, image: FailureImage? = nil, line: Int? = nil, module: String? = nil) {
+        self.address = address
+        self.column = column
+        self.file = file
+        self.function = function
+        self.image = image
+        self.line = line
+        self.module = module
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        address = try c.decodeIfPresent(Int.self, forKey: "address")
+        column = try c.decodeIfPresent(Int.self, forKey: "column")
+        file = try c.decodeIfPresent(String.self, forKey: "file")
+        function = try c.decodeIfPresent(String.self, forKey: "function")
+        image = try c.decodeIfPresent(FailureImage.self, forKey: "image")
+        line = try c.decodeIfPresent(Int.self, forKey: "line")
+        module = try c.decodeIfPresent(String.self, forKey: "module")
+    }
+}
+
+/// Загруженный в память файл программы.
+struct FailureImage: Codable, Hashable, Sendable {
+    /// Куда загружен.
+    var base: Int
+    var name: String
+    var uuid: String
+
+    init(base: Int = 0, name: String = "", uuid: String = "") {
+        self.base = base
+        self.name = name
+        self.uuid = uuid
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        base = try c.decodeIfPresent(Int.self, forKey: "base") ?? 0
+        name = try c.decodeIfPresent(String.self, forKey: "name") ?? ""
+        uuid = try c.decodeIfPresent(String.self, forKey: "uuid") ?? ""
+    }
+}
+
 struct FeedbackEvent: Codable, Hashable, Sendable {
     var artistId: String?
     var at: String
@@ -4414,6 +4470,9 @@ struct Me: Codable, Hashable, Sendable {
     /// Общий аккаунт публичного демо: пароль, логин, входы, удаление аккаунта и админка закрыты.
     var demo: Bool?
     var device: Device?
+    /// Ошибки приложения отправлять через `POST /api/errors`: включил администратор. Действует, пока
+    /// человек не выключил `shareProblems`.
+    var errors: Bool?
     var permissions: [Permission]
     var problems: ProblemReaders?
     var roles: [Role]
@@ -4421,9 +4480,10 @@ struct Me: Codable, Hashable, Sendable {
     var user: User
     var via: AuthVia
 
-    init(demo: Bool? = nil, device: Device? = nil, permissions: [Permission] = [], problems: ProblemReaders? = nil, roles: [Role] = [], sessionId: String = "", user: User, via: AuthVia = .unknown) {
+    init(demo: Bool? = nil, device: Device? = nil, errors: Bool? = nil, permissions: [Permission] = [], problems: ProblemReaders? = nil, roles: [Role] = [], sessionId: String = "", user: User, via: AuthVia = .unknown) {
         self.demo = demo
         self.device = device
+        self.errors = errors
         self.permissions = permissions
         self.problems = problems
         self.roles = roles
@@ -4436,6 +4496,7 @@ struct Me: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: Key.self)
         demo = try c.decodeIfPresent(Bool.self, forKey: "demo")
         device = try c.decodeIfPresent(Device.self, forKey: "device")
+        errors = try c.decodeIfPresent(Bool.self, forKey: "errors")
         permissions = try c.decodeIfPresent([Permission].self, forKey: "permissions") ?? []
         problems = try c.decodeIfPresent(ProblemReaders.self, forKey: "problems")
         roles = try c.decodeIfPresent([Role].self, forKey: "roles") ?? []
@@ -4572,6 +4633,44 @@ struct NewDeviceDownload: Codable, Hashable, Sendable {
     }
 }
 
+/// `POST /api/errors`: ошибка приложения.
+struct NewFailure: Codable, Hashable, Sendable {
+    var app: String?
+    /// Приложение закрылось само.
+    var crash: Bool?
+    /// Стек: первой — строка, где упало.
+    var frames: [FailureFrame]?
+    /// Вид ошибки: `TypeError`.
+    var kind: String
+    var message: String?
+    var screen: String?
+    var system: String?
+    var trail: [ProblemStep]?
+
+    init(app: String? = nil, crash: Bool? = nil, frames: [FailureFrame]? = nil, kind: String = "", message: String? = nil, screen: String? = nil, system: String? = nil, trail: [ProblemStep]? = nil) {
+        self.app = app
+        self.crash = crash
+        self.frames = frames
+        self.kind = kind
+        self.message = message
+        self.screen = screen
+        self.system = system
+        self.trail = trail
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        app = try c.decodeIfPresent(String.self, forKey: "app")
+        crash = try c.decodeIfPresent(Bool.self, forKey: "crash")
+        frames = try c.decodeIfPresent([FailureFrame].self, forKey: "frames")
+        kind = try c.decodeIfPresent(String.self, forKey: "kind") ?? ""
+        message = try c.decodeIfPresent(String.self, forKey: "message")
+        screen = try c.decodeIfPresent(String.self, forKey: "screen")
+        system = try c.decodeIfPresent(String.self, forKey: "system")
+        trail = try c.decodeIfPresent([ProblemStep].self, forKey: "trail")
+    }
+}
+
 struct NewFriendRequest: Codable, Hashable, Sendable {
     var userId: String
 
@@ -4624,28 +4723,36 @@ struct NewPlaylistFolder: Codable, Hashable, Sendable {
 
 /// `POST /api/problems`.
 struct NewProblem: Codable, Hashable, Sendable {
-    /// Версия приложения; у сайта она та же, что у сервера.
+    /// Версия приложения или сайта.
     var app: String?
     /// Вид экрана, а не адрес: `player`, `album`, `settings`.
     var screen: String?
+    /// Снимок экрана в base64 (JPEG, PNG или WebP), если человек его приложил.
+    var shot: String?
     /// Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам.
     var system: String?
     /// До 2000 знаков.
     var text: String
+    /// Последние шаги, старые первыми; сервер берёт не больше 30.
+    var trail: [ProblemStep]?
 
-    init(app: String? = nil, screen: String? = nil, system: String? = nil, text: String = "") {
+    init(app: String? = nil, screen: String? = nil, shot: String? = nil, system: String? = nil, text: String = "", trail: [ProblemStep]? = nil) {
         self.app = app
         self.screen = screen
+        self.shot = shot
         self.system = system
         self.text = text
+        self.trail = trail
     }
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self)
         app = try c.decodeIfPresent(String.self, forKey: "app")
         screen = try c.decodeIfPresent(String.self, forKey: "screen")
+        shot = try c.decodeIfPresent(String.self, forKey: "shot")
         system = try c.decodeIfPresent(String.self, forKey: "system")
         text = try c.decodeIfPresent(String.self, forKey: "text") ?? ""
+        trail = try c.decodeIfPresent([ProblemStep].self, forKey: "trail")
     }
 }
 
@@ -5702,6 +5809,40 @@ enum PrivateSessionMode: String, Codable, Hashable, Sendable, CaseIterable {
 enum ProblemReaders: String, Codable, Hashable, Sendable, CaseIterable {
     case server = "server"
     case developers = "developers"
+    /// Значение, которого это приложение ещё не знает.
+    case unknown
+
+    init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
+
+/// Шаг перед проблемой.
+struct ProblemStep: Codable, Hashable, Sendable {
+    /// Сколько секунд назад.
+    var ago: Int
+    var kind: ProblemStepKind
+    /// Вид экрана (`player`) или отказ сервера (`GET /api/albums/42 502`; `0` — нет связи). Номера и
+    /// названия из адреса сервер убирает.
+    var what: String
+
+    init(ago: Int = 0, kind: ProblemStepKind = .unknown, what: String = "") {
+        self.ago = ago
+        self.kind = kind
+        self.what = what
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        ago = try c.decodeIfPresent(Int.self, forKey: "ago") ?? 0
+        kind = try c.decodeIfPresent(ProblemStepKind.self, forKey: "kind") ?? .unknown
+        what = try c.decodeIfPresent(String.self, forKey: "what") ?? ""
+    }
+}
+
+enum ProblemStepKind: String, Codable, Hashable, Sendable, CaseIterable {
+    case screen = "screen"
+    case api = "api"
     /// Значение, которого это приложение ещё не знает.
     case unknown
 

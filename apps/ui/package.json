@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev --port 3400",
-    "build": "nuxt generate",
+    "build": "nuxt generate && bun scripts/maps.mjs",
     "preview": "bun ../../tools/serve.ts .output/public 3401",
     "typecheck": "nuxt typecheck",
     "lint": "eslint .",

@@ -31,6 +31,8 @@ enum Route: Hashable {
     }
     /// Без разделов и мини-плеера.
     var immersive: Bool { switch self { case .discover, .rewind: true; default: false } }
+    /// Вид экрана без номеров и названий: для сообщения о проблеме.
+    var kind: String { if case .settingsPage(let p) = self { "settings-" + Steps.word(p) } else { Steps.word(self) } }
 }
 
 /// Что показывает полный плеер.
@@ -48,22 +50,31 @@ enum Confirm: Hashable { case deletePlaylist(PlaylistSummary), leavePlaylist(Pla
 @MainActor @Observable
 final class Router {
     /// Ушли клавишами с экрана во весь экран — он закрывается, а не остаётся за спиной без разделов и со звуком.
-    var tab = Tab.home { didSet { if tab != oldValue, paths[oldValue]?.last?.immersive == true { paths[oldValue]?.removeLast() } } }
-    var paths: [Tab: [Route]] = [:]
-    var player = false
+    var tab = Tab.home { didSet { if tab != oldValue, paths[oldValue]?.last?.immersive == true { paths[oldValue]?.removeLast() }; mark() } }
+    var paths: [Tab: [Route]] = [:] { didSet { mark() } }
+    var player = false { didSet { mark() } }
     var pane = PlayerPane.cover
     /// Экран занимает всё: разделы и мини-плеер прячутся. Решает только то, что сейчас открыто.
     var immersive: Bool { paths[tab]?.last?.immersive == true }
     /// Папка, которой меняют имя.
     var renaming: PlaylistFolder?
     /// Сцена вечеринки поверх всего.
-    var party = false
+    var party = false { didSet { mark() } }
     var sheet: Sheet?
     var confirm: Confirm?
     /// Что ищут: поле живёт в нижней панели, результаты — на экране.
     var query = ""
     /// Меняется — поставить курсор в поле.
     var focusSearch = 0
+
+    /// Что на экране сейчас — только вид.
+    var here: String { party ? "party" : player ? "player" : paths[tab]?.last?.kind ?? Steps.word(tab) }
+    @ObservationIgnored private var marked = ""
+    private func mark() {
+        guard here != marked else { return }
+        marked = here
+        Steps.screen(marked)
+    }
 
     #if os(macOS)
     @ObservationIgnored let trail = Trail()

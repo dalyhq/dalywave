@@ -1881,13 +1881,19 @@
         "title": "Report a problem",
         "what": "What happened",
         "hint": "What you were doing and what went wrong",
-        "toDevelopers": "The administrator and the developers will see this. The version is added automatically. We remove names, addresses and track titles, but it’s better to leave them out.",
+        "toDevelopers": "The administrator and the developers will see this. The version and your last steps are added automatically. We remove names, addresses and track titles, but it’s better to leave them out.",
         "toAdmin": "The server administrator will see this.",
         "share": "Send reports to the developers",
         "shareNote": "Turn this off and only the server administrator will see your problem reports",
+        "shareErrors": "Without names, addresses or track titles. This includes app errors. Turn this off and the developers will receive nothing",
         "send": "Send",
         "sent": "Thanks, your report was sent",
-        "failed": "Couldn’t send — try again"
+        "failed": "Couldn’t send — try again",
+        "shot": "Attach a screenshot",
+        "shotAlt": "Screenshot",
+        "shotRemove": "Remove",
+        "shotFailed": "Couldn’t open the picture",
+        "shotNote": "The screenshot is sent as is: check that it shows nothing private."
       },
       "Screensaver": {
         "group": "Screen saver",
@@ -2653,6 +2659,9 @@
         }
       },
       "problems": {
+        "server": "server {version}",
+        "shot": "Screenshot",
+        "steps": "Last steps",
         "title": "Problems",
         "all": "All",
         "open": "Open",
@@ -2921,7 +2930,11 @@
         "problems": {
           "title": "Problem reports",
           "label": "Send to the developers",
-          "hint": "Without names, addresses or track titles. Turn this off and everything people write stays on this server"
+          "hint": "Without names, addresses or track titles. Turn this off and everything people write stays on this server",
+          "errors": "Send errors automatically",
+          "errorsHint": "When something breaks in an app or on the site, the developers learn about it right away. Without names, addresses or track titles",
+          "address": "Developers see the server address",
+          "addressHint": "It is added to problem reports and errors, so the developer knows whose server it is and can open the site. When off, they only see a random installation number"
         },
         "saved": "Saved",
         "failed": "Couldn't save — try again",
@@ -3900,7 +3913,7 @@
         {
           "title": "Where data is stored",
           "paragraphs": [
-            "Everything described below is stored only on the DalyWave server you connected to, by its owner. The app developer has no access to other people’s servers and receives no data from them, except the problem reports you send yourself.",
+            "Everything described below is stored only on the DalyWave server you connected to, by its owner. The app developer has no access to other people’s servers and receives no data from them, except the problem reports you send yourself and app errors if the administrator has turned on sending them.",
             "If you use someone else’s server (for example, a friend’s), ask its owner how they store data and make backups."
           ]
         },
@@ -3926,7 +3939,8 @@
           "paragraphs": [
             "The server may query open music catalogs (MusicBrainz, Wikidata, Wikipedia, LRCLIB) for artwork, artist information and lyrics — without any data about you. The server owner may enable other sources; that is their setting.",
             "Signing in with an outside service (OpenID Connect) follows that service’s terms. Push notifications are delivered by Apple (APNs) or the browser. The “Listening to DalyWave” status in Discord on a computer appears only if you turned it on.",
-            "“Report a problem” sends your text to the server administrator. Unless you have turned this off in the settings, or the administrator has for the whole server, the developers get, through the Sentry service, the same text with names, addresses and track titles removed, the app version, the kind of device and the screen — without your account or the server address."
+            "“Report a problem” sends your text to the server administrator. Unless you have turned this off in the settings, or the administrator has for the whole server, the developers get, through the Sentry service, the same text with names, addresses and track titles removed, the app and server versions, the kind of device, the screens you opened just before and the requests the server failed to answer — without your account. A random server number is added and, if the administrator has allowed it, the server address. A screenshot is sent only if you attached one, and it is sent as is.",
+            "If the administrator has turned this on, app errors also go to the developers through Sentry automatically: what broke and where in the code, the versions, the kind of device and the last screens — without names, addresses or track titles. The server number and address are added in the same way as for reports. This is off by default, and the switch in your settings covers errors too."
           ]
         },
         {

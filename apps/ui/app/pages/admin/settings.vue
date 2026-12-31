@@ -90,16 +90,16 @@ async function setOffset(v: number) {
 
 // ---------- Сообщения о проблемах ----------
 
-async function setProblems(on: boolean) {
+async function setSending(key: 'problemsToDevelopers' | 'errorsToDevelopers' | 'addressToDevelopers', on: boolean) {
   const s = settings.value
   if (!s) return
-  s.problemsToDevelopers = on
+  s[key] = on
   try {
-    settings.value = await bridge.admin.updateSettings({ problemsToDevelopers: on })
+    settings.value = await bridge.admin.updateSettings({ [key]: on })
     toast.show({ text: t('saved'), icon: 'ph:check' })
   }
   catch {
-    s.problemsToDevelopers = !on
+    s[key] = !on
     toast.error(t('failed'))
   }
 }
@@ -170,7 +170,13 @@ function setBound(l: Lane, which: 'from' | 'until', v: number) {
       </SettingsGroup>
       <SettingsGroup v-if="settings" :title="t('problems.title')">
         <SettingsRow :title="t('problems.label')" :description="t('problems.hint')">
-          <UiSwitch :model-value="settings.problemsToDevelopers" :label="t('problems.label')" hide-label @update:model-value="setProblems" />
+          <UiSwitch :model-value="settings.problemsToDevelopers" :label="t('problems.label')" hide-label @update:model-value="v => setSending('problemsToDevelopers', v)" />
+        </SettingsRow>
+        <SettingsRow :title="t('problems.errors')" :description="t('problems.errorsHint')">
+          <UiSwitch :model-value="settings.errorsToDevelopers" :label="t('problems.errors')" hide-label @update:model-value="v => setSending('errorsToDevelopers', v)" />
+        </SettingsRow>
+        <SettingsRow :title="t('problems.address')" :description="t('problems.addressHint')">
+          <UiSwitch :model-value="settings.addressToDevelopers" :label="t('problems.address')" hide-label @update:model-value="v => setSending('addressToDevelopers', v)" />
         </SettingsRow>
       </SettingsGroup>
       <!-- Итоги года: стиль историй и когда они открыты -->

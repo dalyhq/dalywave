@@ -3,13 +3,20 @@
 use std::io::Cursor;
 
 use anyhow::Context;
-use image::{DynamicImage, ImageReader, Limits, codecs::jpeg::JpegEncoder, imageops::FilterType};
+use image::{
+    DynamicImage, ImageDecoder, ImageReader, Limits, codecs::jpeg::JpegEncoder,
+    imageops::FilterType, metadata::Orientation,
+};
 
 use crate::storage::IMAGE_SIZES;
 
 /// Больше Deezer не отдаёт; всё крупнее — подозрительный файл.
 const MAX_SIDE: u32 = 4096;
 const JPEG_QUALITY: u8 = 86;
+/// Длинный снимок с телефона — выше обычного экрана.
+const SHOT_MAX_SIDE: u32 = 12_000;
+/// Надписи на снимке ещё читаются.
+const SHOT_SIDE: u32 = 1600;
 const PALETTE_SIDE: u32 = 64;
 const PALETTE_K: usize = 5;
 
@@ -58,6 +65,30 @@ pub fn process(bytes: &[u8], with_palette: bool) -> anyhow::Result<Processed> {
         Vec::new()
     };
     Ok(Processed { variants, palette })
+}
+
+/// Снимок экрана: JPEG без метаданных — в файле с телефона лежит место съёмки. Тоже через `spawn_blocking`.
+pub fn screenshot(bytes: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let mut reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .context("read image")?;
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(SHOT_MAX_SIDE);
+    limits.max_image_height = Some(SHOT_MAX_SIDE);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+    reader.limits(limits);
+    let mut decoder = reader.into_decoder().context("decode image")?;
+    let turn = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(decoder).context("decode image")?;
+    img.apply_orientation(turn);
+    if img.width().max(img.height()) > SHOT_SIDE {
+        img = img.resize(SHOT_SIDE, SHOT_SIDE, FilterType::CatmullRom);
+    }
+    let mut out = Vec::new();
+    DynamicImage::ImageRgb8(img.to_rgb8())
+        .write_with_encoder(JpegEncoder::new_with_quality(&mut out, JPEG_QUALITY))
+        .context("encode jpeg")?;
+    Ok(out)
 }
 
 /// 3–5 основных цветов: k-средних в Oklab (там расстояние ближе к тому, как цвет видит глаз).

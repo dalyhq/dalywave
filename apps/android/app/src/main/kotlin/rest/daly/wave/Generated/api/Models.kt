@@ -1040,6 +1040,28 @@ enum class ExportFormat(override val raw: String) : Raw {
     object S : RawSerializer<ExportFormat>("ExportFormat", entries, Unknown)
 }
 
+/** Строка стека. */
+@Serializable data class FailureFrame(
+    /** Адрес в памяти: у Apple вместо имён, их Sentry находит по dSYM. */
+    val address: Int? = null,
+    val column: Int? = null,
+    /** Файл сборки (`_nuxt/x.js`) или исходника (`Player.kt`). */
+    val file: String? = null,
+    val function: String? = null,
+    val image: FailureImage? = null,
+    val line: Int? = null,
+    /** Класс: у Kotlin и C#. */
+    val module: String? = null,
+)
+
+/** Загруженный в память файл программы. */
+@Serializable data class FailureImage(
+    /** Куда загружен. */
+    val base: Int = 0,
+    val name: String = "",
+    val uuid: String = "",
+)
+
 @Serializable data class FeedbackEvent(
     val artistId: String? = null,
     val at: String = "",
@@ -1783,6 +1805,11 @@ enum class LyricsKind(override val raw: String) : Raw {
     /** Общий аккаунт публичного демо: пароль, логин, входы, удаление аккаунта и админка закрыты. */
     val demo: Boolean? = null,
     val device: Device? = null,
+    /**
+     * Ошибки приложения отправлять через `POST /api/errors`: включил администратор. Действует, пока
+     * человек не выключил `shareProblems`.
+     */
+    val errors: Boolean? = null,
     val permissions: List<Permission> = emptyList(),
     val problems: ProblemReaders? = null,
     val roles: List<Role> = emptyList(),
@@ -1843,6 +1870,21 @@ enum class NetworkKind(override val raw: String) : Raw {
     val refId: String? = null,
 )
 
+/** `POST /api/errors`: ошибка приложения. */
+@Serializable data class NewFailure(
+    val app: String? = null,
+    /** Приложение закрылось само. */
+    val crash: Boolean? = null,
+    /** Стек: первой — строка, где упало. */
+    val frames: List<FailureFrame>? = null,
+    /** Вид ошибки: `TypeError`. */
+    val kind: String = "",
+    val message: String? = null,
+    val screen: String? = null,
+    val system: String? = null,
+    val trail: List<ProblemStep>? = null,
+)
+
 @Serializable data class NewFriendRequest(
     val userId: String = "",
 )
@@ -1862,14 +1904,18 @@ enum class NetworkKind(override val raw: String) : Raw {
 
 /** `POST /api/problems`. */
 @Serializable data class NewProblem(
-    /** Версия приложения; у сайта она та же, что у сервера. */
+    /** Версия приложения или сайта. */
     val app: String? = null,
     /** Вид экрана, а не адрес: `player`, `album`, `settings`. */
     val screen: String? = null,
+    /** Снимок экрана в base64 (JPEG, PNG или WebP), если человек его приложил. */
+    val shot: String? = null,
     /** Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам. */
     val system: String? = null,
     /** До 2000 знаков. */
     val text: String = "",
+    /** Последние шаги, старые первыми; сервер берёт не больше 30. */
+    val trail: List<ProblemStep>? = null,
 )
 
 /** Новое сочетание — в конец ряда. */
@@ -2300,6 +2346,24 @@ enum class PrivateSessionMode(override val raw: String) : Raw {
 enum class ProblemReaders(override val raw: String) : Raw {
     Server("server"), Developers("developers"), Unknown("unknown");
     object S : RawSerializer<ProblemReaders>("ProblemReaders", entries, Unknown)
+}
+
+/** Шаг перед проблемой. */
+@Serializable data class ProblemStep(
+    /** Сколько секунд назад. */
+    val ago: Int = 0,
+    val kind: ProblemStepKind = ProblemStepKind.Unknown,
+    /**
+     * Вид экрана (`player`) или отказ сервера (`GET /api/albums/42 502`; `0` — нет связи). Номера и
+     * названия из адреса сервер убирает.
+     */
+    val what: String = "",
+)
+
+@Serializable(with = ProblemStepKind.S::class)
+enum class ProblemStepKind(override val raw: String) : Raw {
+    Screen("screen"), Api("api"), Unknown("unknown");
+    object S : RawSerializer<ProblemStepKind>("ProblemStepKind", entries, Unknown)
 }
 
 /** Канал доставки push. */

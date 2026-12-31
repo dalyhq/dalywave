@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT shot FROM problems WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "shot",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "problems",
+            "name": "shot"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "b908996aff5b30fb4dfe1d4599437769fe4a49ac44a2f1756dfb044ef0f7dd6c"
+}

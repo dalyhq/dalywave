@@ -48,3 +48,4 @@ else
   exit 1
 fi
 echo "Выпуск $version готов: сайт, TestFlight, Mac, Windows, Stream Deck"
+echo "Когда соберутся «Образы»: make release-sentry"

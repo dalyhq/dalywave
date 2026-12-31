@@ -82,6 +82,9 @@ bump-version: ## новая версия приложения: make bump-version
 release: ## выпуск везде: версия +1, сайт, TestFlight, Mac, Windows (CI), Stream Deck: make release [NOTES="…"]
 	@NOTES="$(NOTES)" bash apps/shell/scripts/release-all.sh
 
+release-sentry: ## выпуск и карты кода в Sentry, когда «Образы» собраны: make release-sentry [VERSION=0.2.0]
+	@VERSION="$(VERSION)" bash apps/shell/scripts/sentry.sh
+
 release-mac: ## собрать и выпустить приложение macOS на сервер обновлений: make release-mac [NOTES="…"]
 	@[ -f "$(UPDATER_KEY)" ] || { echo "Нет $(UPDATER_KEY): без ключа подписи обновлений выпуск невозможен"; exit 1; }
 	@[ -n "$${DALYWAVE_RELEASE_TOKEN:-}" ] || security find-generic-password -s dalywave-release-token -a "$$USER" >/dev/null 2>&1 || \
@@ -197,4 +200,4 @@ fmt: ## отформатировать код
 	@if [ -d apps/ui ]; then cd apps/ui && bun run lint --fix; fi
 	@if [ -d services/fetcher ]; then cd services/fetcher && uv run ruff format .; fi
 
-.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-mac release-streamdeck release-android android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand sqlx-prepare test lint deploy fmt
+.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-sentry release-mac release-streamdeck release-android android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand sqlx-prepare test lint deploy fmt

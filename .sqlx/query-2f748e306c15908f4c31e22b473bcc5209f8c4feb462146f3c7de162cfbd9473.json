@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.user_id, u.name AS user_name, p.text, p.outgoing, p.screen, p.platform, p.app, p.system,\n                  p.server, p.created_at, p.sent_at, p.send_at IS NOT NULL AS \"waiting!\", p.resolved_at\n           FROM problems p JOIN users u ON u.id = p.user_id\n           WHERE $1 OR p.resolved_at IS NULL\n           ORDER BY p.resolved_at IS NOT NULL, p.created_at DESC, p.id LIMIT $2",
+  "query": "UPDATE problems SET tries = tries + 1,\n                 send_at = CASE WHEN tries + 1 < $1 THEN now() + make_interval(mins => 5 * (1 << tries)) END\n             WHERE id = (SELECT id FROM problems WHERE send_at <= now() ORDER BY send_at LIMIT 1 FOR UPDATE SKIP LOCKED)\n             RETURNING id, outgoing, screen, platform, app, system, server, created_at,\n                 trail AS \"trail: Json<Vec<ProblemStep>>\", shot",
   "describe": {
     "columns": [
       {
@@ -16,39 +16,6 @@
       },
       {
         "ordinal": 1,
-        "name": "user_id",
-        "type_info": "Uuid",
-        "origin": {
-          "Table": {
-            "table": "problems",
-            "name": "user_id"
-          }
-        }
-      },
-      {
-        "ordinal": 2,
-        "name": "user_name",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "name"
-          }
-        }
-      },
-      {
-        "ordinal": 3,
-        "name": "text",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "problems",
-            "name": "text"
-          }
-        }
-      },
-      {
-        "ordinal": 4,
         "name": "outgoing",
         "type_info": "Text",
         "origin": {
@@ -59,7 +26,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 2,
         "name": "screen",
         "type_info": "Text",
         "origin": {
@@ -70,7 +37,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 3,
         "name": "platform",
         "type_info": "Text",
         "origin": {
@@ -81,7 +48,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 4,
         "name": "app",
         "type_info": "Text",
         "origin": {
@@ -92,7 +59,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 5,
         "name": "system",
         "type_info": "Text",
         "origin": {
@@ -103,7 +70,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 6,
         "name": "server",
         "type_info": "Text",
         "origin": {
@@ -114,7 +81,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 7,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -125,56 +92,45 @@
         }
       },
       {
-        "ordinal": 11,
-        "name": "sent_at",
-        "type_info": "Timestamptz",
+        "ordinal": 8,
+        "name": "trail: Json<Vec<ProblemStep>>",
+        "type_info": "Jsonb",
         "origin": {
           "Table": {
             "table": "problems",
-            "name": "sent_at"
+            "name": "trail"
           }
         }
       },
       {
-        "ordinal": 12,
-        "name": "waiting!",
-        "type_info": "Bool",
-        "origin": "Expression"
-      },
-      {
-        "ordinal": 13,
-        "name": "resolved_at",
-        "type_info": "Timestamptz",
+        "ordinal": 9,
+        "name": "shot",
+        "type_info": "Bytea",
         "origin": {
           "Table": {
             "table": "problems",
-            "name": "resolved_at"
+            "name": "shot"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Bool",
-        "Int8"
+        "Int4"
       ]
     },
     "nullable": [
       false,
       false,
-      false,
-      false,
-      false,
       true,
       false,
       false,
       true,
       false,
       false,
-      true,
-      null,
+      false,
       true
     ]
   },
-  "hash": "6c19265e57d0402d4be0e3c13ba753c212c151e2c282f36c28c839beeb296bfd"
+  "hash": "2f748e306c15908f4c31e22b473bcc5209f8c4feb462146f3c7de162cfbd9473"
 }

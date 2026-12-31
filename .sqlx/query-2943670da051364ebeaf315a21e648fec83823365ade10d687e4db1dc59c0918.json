@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT errors_to_developers FROM server_settings WHERE id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "errors_to_developers",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "server_settings",
+            "name": "errors_to_developers"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2943670da051364ebeaf315a21e648fec83823365ade10d687e4db1dc59c0918"
+}

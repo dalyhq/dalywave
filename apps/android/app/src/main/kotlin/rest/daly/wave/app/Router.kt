@@ -11,11 +11,19 @@ import androidx.navigation3.runtime.NavKey
 import rest.daly.wave.api.PersonRef
 import rest.daly.wave.api.PlaylistSummary
 import rest.daly.wave.api.Track
+import rest.daly.wave.core.Steps
 
 enum class Tab { home, library, friends, search }
 enum class SettingsPage { signIn, privacy, playback, equalizer, quality, downloads, wave, appearance, notifications, library, broadcast, about }
 
 sealed interface Route : NavKey {
+    /** Вид экрана без номеров и названий: для сообщения о проблеме. Имена классов в выпуске сжаты, а слова в toString — нет. */
+    val kind: String get() = when (this) {
+        is Root -> tab.name
+        is Settings -> "settings" + page?.let { "-" + Steps.word(it.name) }.orEmpty()
+        else -> Steps.word(toString().substringBefore('('))
+    }
+
     data class Root(val tab: Tab) : Route
     data class Album(val id: String) : Route
     data class Artist(val id: String) : Route

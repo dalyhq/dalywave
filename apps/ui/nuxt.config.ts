@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import { THEME_BOOT } from './app/utils/theme'
+import { version } from './version.mjs'
 
 // Данные дизайн-макетов (обложки, превью) — только для моков в разработке
 const fixtures = decodeURIComponent(new URL('../../design/fixtures', import.meta.url).pathname)
@@ -70,7 +71,11 @@ export default defineNuxtConfig({
     },
   },
 
+  // Карты кода посетителям не отдаём: scripts/maps.mjs уносит их из сборки
+  sourcemap: { client: 'hidden', server: false },
+
   vite: {
+    define: { __VERSION__: JSON.stringify(version) },
     plugins: [tailwindcss()],
     server: { strictPort: true },
   },

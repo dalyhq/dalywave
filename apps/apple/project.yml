@@ -23,7 +23,7 @@ targetTemplates:
     type: application
     sources:
       - Shared
-      - Privacy
+      - Privacy/App
       # Слова — те же файлы, что у сайта
       - { path: ../ui/i18n/locales, type: folder, buildPhase: resources }
       - { path: ../shell/icons/DalyWave.icon, type: file, buildPhase: resources }
@@ -57,7 +57,8 @@ targetTemplates:
 
   # Расширения, часы и Apple TV — уже нативные, их исходники живут рядом с прежним приложением
   Extra:
-    sources: [Privacy]
+    # Снимков не прикладывают и о сбоях не сообщают — манифест свой
+    sources: [Privacy/Extra]
     settings:
       base:
         SWIFT_VERSION: "5.0"

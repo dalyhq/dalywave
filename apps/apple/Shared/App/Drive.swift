@@ -27,7 +27,7 @@ enum Drive {
             app.router.player = true
         case "find": (app.router.tab, app.router.query, app.router.player) = (.search, rest, false)
         case "sheet":
-            let sheets: [String: Sheet] = ["devices": .devices, "wave": .waveSettings, "playlist": .newPlaylist, "invite": .invite, "jam": .jam, "sleep": .sleep, "recognize": .recognize, "tv": .tv("")]
+            let sheets: [String: Sheet] = ["devices": .devices, "wave": .waveSettings, "playlist": .newPlaylist, "invite": .invite, "jam": .jam, "sleep": .sleep, "recognize": .recognize, "tv": .tv(""), "problem": .problem]
             app.router.sheet = rest == "add" ? app.player.track.map { .addToPlaylist([$0]) } : rest == "why" ? app.player.track.map { .why($0) } : rest == "story" ? app.player.track.map { .story($0) } : rest == "report" ? app.player.track.map { .report($0) } : rest == "credits" ? app.player.track.map { .credits($0) } : sheets[rest]
         case "settings": let pages: [String: SettingsPage] = ["signIn": .signIn, "privacy": .privacy, "playback": .playback, "equalizer": .equalizer, "quality": .quality, "downloads": .downloads, "wave": .wave, "appearance": .appearance, "notifications": .notifications, "library": .library, "about": .about, "computer": .computer]; if let p = pages[rest] { app.router.paths = [:]; app.router.go(.settingsPage(p)) }
         case "mac": app.onHostEvent?("drive", Data(rest.utf8))

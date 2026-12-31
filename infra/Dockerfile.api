@@ -10,7 +10,14 @@ WORKDIR /src/apps/ui
 COPY apps/ui/package.json apps/ui/bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY apps/ui ./
+# Версия сайта — из общего Cargo.toml
+COPY Cargo.toml /src/
 RUN bunx nuxt prepare && bun run build
+
+# Карты кода сайта: по ним Sentry показывает строку исходника. В образ сервера не входят, их
+# выгружает .github/workflows/images.yml для apps/shell/scripts/sentry.sh
+FROM scratch AS maps
+COPY --from=ui /src/apps/ui/.output/maps /
 
 # Rust: зависимости кешируются отдельно от кода
 FROM lukemathwalker/cargo-chef:latest-rust-1.99-slim-trixie AS chef

@@ -2,6 +2,7 @@
 // Сайт ходит на свой адрес с cookie; приложение — на адрес сервера с токеном устройства.
 import createClient from 'openapi-fetch'
 import { contentTarget, translateMixes } from '~/utils/mixTitles'
+import { watched } from '~/utils/trail'
 import type { paths } from '~/api/schema'
 import { ApiError, type ErrorBody } from '~/api/types'
 
@@ -58,7 +59,7 @@ export function query(params: Record<string, string | number | boolean | null | 
 export function createHttp(opts: HttpOptions = {}) {
   const baseUrl = (opts.baseUrl ?? '').replace(/\/$/, '')
   const credentials: RequestCredentials = baseUrl ? 'omit' : 'include'
-  const api = createClient<paths>({ baseUrl, credentials })
+  const api = createClient<paths>({ baseUrl, credentials, fetch: r => watched(r.method, r.url, () => fetch(r)) })
 
   const expired = (url: string, status: number) => {
     if (status !== 401 || !opts.onUnauthorized) return
@@ -113,7 +114,7 @@ export function createHttp(opts: HttpOptions = {}) {
     }
     let res: Response
     try {
-      res = await fetch(baseUrl + path, { ...init, method, headers, credentials })
+      res = await watched(method, path, () => fetch(baseUrl + path, { ...init, method, headers, credentials }))
     }
     catch {
       throw toApiError(0, null)

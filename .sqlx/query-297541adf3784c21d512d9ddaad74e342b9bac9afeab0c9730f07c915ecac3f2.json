@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE server_settings SET address_to_developers = $1, updated_at = now() WHERE id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "297541adf3784c21d512d9ddaad74e342b9bac9afeab0c9730f07c915ecac3f2"
+}

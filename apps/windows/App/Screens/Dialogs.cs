@@ -82,20 +82,6 @@ static partial class Dialogs {
         WrongRecordingReason[] all = [WrongRecordingReason.WrongSong, WrongRecordingReason.WrongVersion, WrongRecordingReason.BadQuality, WrongRecordingReason.Cut];
         return Column(18, Top(x, 56), Column(0, all.Select(r => Chosen(L($"{key}reason.{r.Word()}"), () => reason.Value == r, () => reason.Value = r))), Field(comment, L(key + "comment"), limit: 500, lines: 2), Solid(L(key + "send"), Send).Wait(() => busy.Value).When(() => reason.Value != null));
     }, 480);
-    /// <summary>«Сообщить о проблеме»: старый сервер и демо такого не умеют — строки в «О приложении» нет</summary>
-    private static Layer Problem(AppModel app) => Panel(L("components.settings.Problem.title"), s => {
-        const string key = "components.settings.Problem.";
-        var (text, busy) = (new State<string>(""), new State<bool>());
-        async void Send() {
-            busy.Value = true;
-            try {
-                await app.Core.Run("POST", "/api/problems", new JsonObject { ["text"] = text.Value.Trim(), ["app"] = Places.Version, ["system"] = $"Windows {Environment.OSVersion.Version.ToString(3)}" });
-                s.Close(); app.Show(key + "sent", icon: "check");
-            } catch (CoreError) { app.Show(key + "failed", error: true); }
-            busy.Value = false;
-        }
-        return Column(18, Field(text, L(key + "what"), L(key + "hint"), limit: 2000, lines: 5, focus: true), Txt(L(key + (app.Me?.Problems == ProblemReaders.Developers && app.Account?.ShareProblems != false ? "toDevelopers" : "toAdmin")), 13, color: Ink.Text3), Solid(L(key + "send"), Send).Wait(() => busy.Value).When(() => text.Value.Trim().Length > 0));
-    }, 480);
     /// <summary>Строка выбора: у выбранной галочка справа</summary>
     public static Flex Chosen(string name, Func<bool> on, Action run, string? sub = null) {
         var row = new Press(run, Row(16, Column(2, Txt(name, 15), sub == null ? null : Txt(sub, 13, color: Ink.Text3)).Grow(), Sign(Ic.check, 17, Ink.Accent).ShowIf(on)).Mid()) { MinHeight = 48, Padding = Pads(12, 7), Margin = new(-12, 0, -12, 0), Label = name };

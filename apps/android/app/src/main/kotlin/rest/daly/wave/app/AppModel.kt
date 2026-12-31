@@ -24,6 +24,7 @@ import rest.daly.wave.api.*
 import rest.daly.wave.core.Core
 import rest.daly.wave.core.CoreError
 import rest.daly.wave.core.query
+import rest.daly.wave.system.Crashes
 import rest.daly.wave.ui.WaveEngine
 import java.net.URI
 import kotlin.random.Random
@@ -123,6 +124,7 @@ class AppModel(context: Context, config: JsonObject, ask: (String, JsonElement) 
                 async { runCatching { core.get<NotificationPage>("/api/notifications?limit=1") }.onSuccess { unread = it.unread } },
             ).awaitAll()
         }
+        Crashes.send(this)
     }
     suspend fun recheck() = settle()
     /** Приложение могла только что запустить система: вход и связь поднимаются мгновение. */

@@ -242,7 +242,7 @@ private fun drop(p: PlaylistSummary, path: String, key: String, done: String) {
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) change {
             val file = shareFile(context, "cover.jpg")
-            withContext(Dispatchers.IO) { runCatching { square(context, uri).run { file.outputStream().use { compress(Bitmap.CompressFormat.JPEG, 88, it) } } }.onFailure { throw CoreError(message = it.message.orEmpty()) } }
+            withContext(Dispatchers.IO) { runCatching { picture(context, uri, 1200).run { file.outputStream().use { compress(Bitmap.CompressFormat.JPEG, 88, it) } } }.onFailure { throw CoreError(message = it.message.orEmpty()) } }
             app.upload<JsonElement>("PUT", path, file.path, "image/jpeg", "cover-${p.id}")
         }
     }
@@ -254,14 +254,14 @@ private fun drop(p: PlaylistSummary, path: String, key: String, done: String) {
         }
     }
 }
-/** Картинка не больше 1200 по стороне, уже повёрнутая как надо. */
-private fun square(context: Context, uri: Uri): Bitmap =
+/** Картинка не больше `side` по длинной стороне, уже повёрнутая как надо. */
+internal fun picture(context: Context, uri: Uri, side: Int): Bitmap =
     if (android.os.Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
         d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        val k = 1200f / maxOf(info.size.width, info.size.height)
+        val k = side.toFloat() / maxOf(info.size.width, info.size.height)
         if (k < 1) d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt())
     } else @Suppress("DEPRECATION") android.provider.MediaStore.Images.Media.getBitmap(context.contentResolver, uri).let { b ->
-        val k = 1200f / maxOf(b.width, b.height)
+        val k = side.toFloat() / maxOf(b.width, b.height)
         if (k < 1) Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true) else b
     }
 

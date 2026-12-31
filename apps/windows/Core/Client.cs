@@ -84,7 +84,7 @@ public sealed unsafe partial class Client {
     internal static byte[] Bytes(JsonNode? n) => n == null ? "null"u8.ToArray() : Encoding.UTF8.GetBytes(n.ToJsonString(Json.Options));
     private static byte[] Name(string s) => Encoding.UTF8.GetBytes(s + '\0');
 
-    public Task<byte[]> Data(string name, JsonNode? body = null) {
+    private Task<byte[]> Raw(string name, JsonNode? body) {
         if (stopped != 0) return Task.FromException<byte[]>(new CoreError());
         var (id, t) = ((ulong)Interlocked.Increment(ref next), new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously));
         waiting[id] = t;
@@ -103,6 +103,13 @@ public sealed unsafe partial class Client {
 }
 
 public sealed partial class Client {
+    public async Task<byte[]> Data(string name, JsonNode? body = null) {
+        try { return await Raw(name, body).ConfigureAwait(false); } catch (CoreError e) {
+            // Отказ сервера — шаг для сообщения о проблеме
+            if (body.Str("method") is { } method && body.Str("path") is { } path) Steps.Api(method, path, e.Status);
+            throw;
+        }
+    }
     public async Task<T> Call<T>(string name, JsonNode? body = null) {
         var data = await Data(name, body).ConfigureAwait(false);
         try { return Json.Read<T>(data); } catch (System.Text.Json.JsonException e) { Log($"error {name}: ответ не разобран: {e.Message}"); throw new CoreError(500, "bad_answer", e.Message); }

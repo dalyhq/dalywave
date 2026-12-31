@@ -83,13 +83,19 @@ final class Core: Sendable {
     func data(_ name: String, _ body: JSON = .null) async throws -> Data {
         guard let client else { throw CoreError() }
         let json = try JSONEncoder().encode(body)
-        return try await withCheckedThrowingContinuation { c in
-            let id = state.withLock { s in
-                s.next += 1
-                s.waiting[s.next] = c
-                return s.next
+        do {
+            return try await withCheckedThrowingContinuation { c in
+                let id = state.withLock { s in
+                    s.next += 1
+                    s.waiting[s.next] = c
+                    return s.next
+                }
+                json.withUnsafeBytes { dw_call(client, id, name, $0.bindMemory(to: UInt8.self).baseAddress, json.count) }
             }
-            json.withUnsafeBytes { dw_call(client, id, name, $0.bindMemory(to: UInt8.self).baseAddress, json.count) }
+        } catch {
+            // Отказ сервера — шаг для сообщения о проблеме
+            if let method = body["method"].string, let path = body["path"].string { await Steps.api(method, path, (error as? CoreError)?.status ?? 0) }
+            throw error
         }
     }
 

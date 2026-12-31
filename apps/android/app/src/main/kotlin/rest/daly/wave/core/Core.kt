@@ -60,10 +60,16 @@ class Core(context: Context, config: JsonObject, private val ask: (String, JsonE
     }
     override fun ask(what: String, json: ByteArray): ByteArray? = ask.invoke(what, json.read())?.toString()?.toByteArray()
 
-    suspend fun data(name: String, body: JsonElement = JsonNull): ByteArray = suspendCancellableCoroutine { c ->
-        val id = next.incrementAndGet()
-        waiting[id] = c
-        Native.call(handle, id, name, body.toString().toByteArray())
+    suspend fun data(name: String, body: JsonElement = JsonNull): ByteArray = try {
+        suspendCancellableCoroutine { c ->
+            val id = next.incrementAndGet()
+            waiting[id] = c
+            Native.call(handle, id, name, body.toString().toByteArray())
+        }
+    } catch (e: CoreError) {
+        // Отказ сервера — шаг для сообщения о проблеме
+        body["method"].string?.let { method -> body["path"].string?.let { Steps.api(method, it, e.status) } }
+        throw e
     }
     suspend inline fun <reified T> call(name: String, body: JsonElement = JsonNull): T {
         val data = data(name, body)

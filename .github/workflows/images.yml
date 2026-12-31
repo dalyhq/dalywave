@@ -116,6 +116,27 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.image }}-${{ env.PLATFORM_PAIR }},mode=max
           provenance: false
 
+      # Их ждёт make release-sentry. Стадия уже собрана: здесь она только выгружается
+      - name: Карты кода сайта
+        if: matrix.image == 'server' && github.ref_type == 'tag'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile.api
+          target: maps
+          platforms: ${{ matrix.platform }}
+          outputs: type=local,dest=${{ runner.temp }}/maps
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
+          provenance: false
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.image == 'server' && github.ref_type == 'tag'
+        with:
+          name: maps-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/maps
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Digest
         run: |
           mkdir -p "$RUNNER_TEMP/digests"

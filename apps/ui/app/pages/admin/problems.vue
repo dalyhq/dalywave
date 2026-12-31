@@ -31,7 +31,9 @@ async function resolve(p: Problem) {
   }
 }
 const status = (p: Problem) => (p.resolvedAt ? t('resolved') : p.sentAt ? t('sent') : p.waiting ? t('waiting') : null)
-const meta = (p: Problem) => [p.userName, formatRelative(p.createdAt, lang.value), problemWhere(p), status(p)].filter(Boolean).join(' · ')
+// Версия сервера важна, когда приложение от неё отстало
+const server = (p: Problem) => (p.app.split(' ')[0] === p.server ? null : t('server', { version: p.server }))
+const meta = (p: Problem) => [p.userName, formatRelative(p.createdAt, lang.value), problemWhere(p), server(p), status(p)].filter(Boolean).join(' · ')
 const byHand = (p: Problem) => !p.sentAt && !p.waiting && !p.resolvedAt
 </script>
 
@@ -55,6 +57,13 @@ const byHand = (p: Problem) => !p.sentAt && !p.waiting && !p.resolvedAt
           <div class="pr__main">
             <p class="pr__text">{{ p.text }}</p>
             <p class="pr__meta">{{ meta(p) }}</p>
+            <AdminProblemShot v-if="p.shot" :id="p.id" />
+            <details v-if="p.trail.length" class="pr__steps">
+              <summary>{{ t('steps') }}</summary>
+              <ol>
+                <li v-for="(s, i) in p.trail" :key="i"><span class="tnum">{{ stepAgo(s) }}</span>{{ s.what }}</li>
+              </ol>
+            </details>
           </div>
           <div v-if="!p.resolvedAt" class="pr__actions">
             <UiButton v-if="data.repository && byHand(p)" size="sm" variant="ghost" :href="issueLink(data.repository, p)" target="_blank" rel="noopener">{{ t('issue') }}</UiButton>
@@ -74,9 +83,16 @@ const byHand = (p: Problem) => !p.sentAt && !p.waiting && !p.resolvedAt
 .pr__main { flex: 1; min-width: 0; }
 .pr__text { margin: 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
 .pr__meta { margin: 4px 0 0; font-size: var(--fs-small); color: var(--text-3); overflow-wrap: anywhere; }
+.pr__steps { margin-top: 8px; font-size: var(--fs-small); color: var(--text-3); }
+.pr__steps summary { width: fit-content; cursor: pointer; }
+.pr__steps summary:hover { color: var(--text-1); }
+.pr__steps ol { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.6; overflow-wrap: anywhere; }
+.pr__steps li { display: flex; gap: 10px; }
+.pr__steps li span { flex: none; min-width: 44px; }
 .pr__actions { display: flex; flex: none; gap: 8px; }
 @media (max-width: 699px) {
   .pr__row { flex-direction: column; align-items: stretch; gap: 10px; }
   .pr__actions { justify-content: flex-end; }
+  .pr__steps summary { padding: 10px 0; }
 }
 </style>

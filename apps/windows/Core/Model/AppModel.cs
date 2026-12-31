@@ -43,6 +43,8 @@ public sealed class AppModel : Model {
     public Action<string> Browse { get; set; } = _ => { };
     /// <summary>Показать окно: сюда вернулся вход из браузера или пришла ссылка</summary>
     public Action Front { get; set; } = () => { };
+    /// <summary>Вошли, и настройки человека уже известны</summary>
+    public Action Settled { get; set; } = () => { };
     /// <summary>Событие ядра, которое касается окна: `updates.restart`, `drive`</summary>
     public Action<string, JsonNode?> HostEvent { get; set; } = (_, _) => { };
 
@@ -100,6 +102,7 @@ public sealed class AppModel : Model {
         Unread = n.Result?.Unread ?? Unread;
         Privacy = v.Result ?? Privacy;
         Config = c.Result ?? Config;
+        Settled();
     }
 
     private void Event(string name, byte[] data) {

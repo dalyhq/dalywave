@@ -37,7 +37,7 @@ object Debug {
             "about" -> { r.pane = PlayerPane.about; r.player = true }
             "find" -> { r.player = false; r.tab = Tab.search; r.query = rest }
             "sheet" -> r.sheet = when (rest) {
-                "devices" -> Sheet.Devices; "wave" -> Sheet.Wave; "playlist" -> Sheet.NewPlaylist; "invite" -> Sheet.Invite; "jam" -> Sheet.Jam; "sleep" -> Sheet.Sleep
+                "devices" -> Sheet.Devices; "wave" -> Sheet.Wave; "playlist" -> Sheet.NewPlaylist; "invite" -> Sheet.Invite; "jam" -> Sheet.Jam; "sleep" -> Sheet.Sleep; "problem" -> Sheet.Problem
                 "add" -> x?.let { Sheet.AddToPlaylist(listOf(it)) }; "why" -> x?.let(Sheet::Why); "story" -> x?.let(Sheet::Story); "report" -> x?.let(Sheet::Report); "credits" -> x?.let(Sheet::Credits); "menu" -> x?.let { Sheet.Menu(it, true) }
                 else -> null
             }

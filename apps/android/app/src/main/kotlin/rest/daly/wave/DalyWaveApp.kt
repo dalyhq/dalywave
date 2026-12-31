@@ -34,6 +34,7 @@ import rest.daly.wave.app.app
 import rest.daly.wave.app.booted
 import rest.daly.wave.core.CoreError
 import rest.daly.wave.core.Words
+import rest.daly.wave.system.Crashes
 import rest.daly.wave.system.DownloadService
 import rest.daly.wave.system.Host
 import rest.daly.wave.system.Push
@@ -42,6 +43,7 @@ import rest.daly.wave.system.Sound
 class DalyWaveApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
+        Crashes.watch(this)
         val prefs = getSharedPreferences("dalywave", MODE_PRIVATE)
         Prefs.store = prefs
         Words.start(this, prefs)
