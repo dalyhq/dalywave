@@ -120,6 +120,7 @@ pub async fn current(st: &AppState, lang: Lang) -> Manifest {
             })
             .collect(),
         load: Some(load),
+        abilities: vec![bridge::ability::MUSIC.into()],
     }
 }
 

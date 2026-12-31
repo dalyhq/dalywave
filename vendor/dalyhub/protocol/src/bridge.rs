@@ -2,7 +2,7 @@
 //!
 //! Хаб ходит на сервис: `GET /api/hub/v1/{manifest,feed,rooms,search,ost-lookup}` и `POST /api/hub/v1/people`
 //! с `Authorization: Bearer dhb_…`. Сервис ходит на Хаб: `POST /api/bridge/{presence,notify,changed,private,address}`,
-//! `POST /api/bridge/people/known`, `POST /api/bridge/agent/{machines,fetch}` и `GET /api/bridge/agent/status` с тем же токеном. Токен один на обе стороны и выдаётся при подключении.
+//! `GET /api/bridge/services`, `POST /api/bridge/people/known`, `POST /api/bridge/agent/{machines,fetch}` и `GET /api/bridge/agent/status` с тем же токеном. Токен один на обе стороны и выдаётся при подключении.
 //!
 //! Незнакомое поле пропускается, недостающее необязательное — это `null`: стороны обновляются порознь.
 
@@ -39,6 +39,40 @@ pub struct Manifest {
     pub disks: Vec<Disk>,
     #[serde(default)]
     pub load: Option<Load>,
+    /// Что сервис умеет для соседей, [`ability`]. Прежние версии ничего не присылают
+    #[serde(default)]
+    pub abilities: Vec<String>,
+}
+
+/// Умения сервисов. Это строки, а не перечисление: новое умение не должно ждать обновления Хаба.
+pub mod ability {
+    /// Отдаёт музыку от имени человека, [`crate::music`]
+    pub const MUSIC: &str = "music";
+}
+
+/// Сервис, который есть у человека рядом с тем, кто спрашивает: `GET /api/bridge/services?sub=`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Neighbour {
+    pub id: Uuid,
+    /// `dalycinema`, `dalywave`, `dalyphotos`. Строка: о новом виде сервиса прежние версии ещё не знают
+    pub kind: String,
+    pub title: String,
+    /// Адрес для людей
+    pub url: String,
+    /// Человек управляет этим сервисом
+    #[serde(default)]
+    pub admin: bool,
+    /// Отвечает ли он сейчас
+    pub online: bool,
+    #[serde(default)]
+    pub abilities: Vec<String>,
+}
+impl Neighbour {
+    pub fn can(&self, ability: &str) -> bool {
+        self.abilities.iter().any(|a| a == ability)
+    }
 }
 
 /// Готовое приложение для страницы «Приложения».
@@ -448,6 +482,6 @@ mod tests {
         let m: Manifest =
             serde_json::from_value(json!({"protocol": 1, "kind": "dalywave", "version": "1.0.0", "publicUrl": "https://wave.example"}))
                 .unwrap();
-        assert_eq!((m.kind, m.builds.len(), m.load), (Kind::Wave, 0, None));
+        assert_eq!((m.kind, m.builds.len(), m.load, m.abilities.len()), (Kind::Wave, 0, None, 0));
     }
 }

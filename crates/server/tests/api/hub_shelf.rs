@@ -1,5 +1,7 @@
 //! Что Хаб показывает о DalyWave: полка «Продолжить», комнаты, поиск и саундтрек к фильму.
 
+use std::collections::HashSet;
+
 use axum::http::StatusCode;
 use chrono::{Duration, Utc};
 use dalyhub_protocol::bridge::{CardKind, Feed, Hit, Items, Room, Soundtrack};
@@ -527,4 +529,190 @@ async fn bridge_needs_its_own_token(db: PgPool) {
             );
         }
     }
+}
+
+/// Файл записи и её полный анализ: 120 ударов в минуту, такт — две секунды, середина громче краёв.
+async fn sounding(db: &PgPool, track: Uuid, energy: f32) -> Uuid {
+    let file: Uuid = sqlx::query_scalar(
+        "INSERT INTO audio_files (recording_id, storage_key, codec, container, duration_ms, size_bytes, source, loudness_lufs)
+         SELECT recording_id, 'audio/' || recording_id || '.m4a', 'opus', 'mp4', 180000, 1000, 'youtube_music', -9.5
+         FROM tracks WHERE id = $1 RETURNING id",
+    )
+    .bind(track)
+    .fetch_one(db)
+    .await
+    .unwrap();
+    let curve: Vec<i16> = (0..180)
+        .map(|s| if (80..110).contains(&s) { 900 } else { 300 })
+        .collect();
+    let downbeats: Vec<i32> = (0..90).map(|n| n * 2000).collect();
+    sqlx::query(
+        "INSERT INTO track_analysis (recording_id, source, file_id, models, duration_ms, bpm, energy, downbeats_ms, energy_curve)
+         SELECT recording_id, 'full', $2, '{}', 180000, 120, $3, $4, $5 FROM tracks WHERE id = $1",
+    )
+    .bind(track)
+    .bind(file)
+    .bind(energy)
+    .bind(downbeats)
+    .bind(curve)
+    .execute(db)
+    .await
+    .unwrap();
+    file
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn music_for_a_slideshow_is_the_persons_own(db: PgPool) {
+    use dalyhub_protocol::music::{Shelf as Music, Song, Sound};
+
+    let (app, hub, _) = connected(db.clone()).await;
+    let (_, ann) = hub.listener(&app, ANN).await;
+    let (_, ben) = hub.listener(&app, BEN).await;
+    let shelf = Shelf::new(&db).await;
+    let wells = shelf
+        .album(
+            ("Колодцы и звёзды", "Идрис Вале"),
+            2025,
+            &["Медный чайник", "Мельница", "Последний берег"],
+        )
+        .await;
+    let ask = async |path: String| {
+        let res = app.get(&format!("/api/hub/v1/{path}"), &bridge()).await;
+        assert_eq!(res.status, StatusCode::OK, "{path}: {}", res.text);
+        res.body
+    };
+    let offer = async |sub: Uuid, more: &str| -> Music {
+        serde_json::from_value(ask(format!("music?sub={sub}{more}")).await).unwrap()
+    };
+    let list = async |sub: Uuid, id: &str| -> Vec<Song> {
+        let body = ask(format!("music/list?sub={sub}&id={id}")).await;
+        serde_json::from_value::<Items<Song>>(body).unwrap().items
+    };
+    let sound = async |sub: Uuid, id: &str, more: &str| -> Sound {
+        serde_json::from_value(ask(format!("music/song?sub={sub}&id={id}{more}")).await).unwrap()
+    };
+
+    // Умение названо в манифесте: по нему другие сервисы решают, предлагать ли музыку
+    assert_eq!(ask("manifest".into()).await["abilities"], json!(["music"]));
+
+    let nobody = Uuid::from_u128(999);
+    assert_eq!(offer(nobody, "").await, Music::default());
+    assert!(offer(ANN, "").await.known);
+
+    let file = sounding(&db, wells.tracks[0], 0.42).await;
+    for t in &wells.tracks[..2] {
+        let res = app
+            .call(
+                axum::http::Method::PUT,
+                &format!("/api/library/tracks/{t}"),
+                None,
+                &ann,
+            )
+            .await;
+        assert_eq!(res.status, StatusCode::NO_CONTENT, "{}", res.text);
+    }
+    let created = app
+        .post("/api/playlists", json!({ "title": "Для дороги" }), &ann)
+        .await;
+    let road = created.body["playlist"]["id"].as_str().unwrap().to_string();
+    app.post(
+        &format!("/api/playlists/{road}/items"),
+        json!({ "trackIds": [wells.tracks[2], wells.tracks[0]] }),
+        &ann,
+    )
+    .await;
+
+    let got = offer(ANN, "").await;
+    let ids: HashSet<String> = got.songs.iter().map(|s| s.id.clone()).collect();
+    assert_eq!(ids, wells.tracks[..2].iter().map(Uuid::to_string).collect());
+    let kettle = got
+        .songs
+        .iter()
+        .find(|s| s.title == "Медный чайник")
+        .unwrap();
+    assert_eq!(
+        (kettle.artist.as_deref(), kettle.energy, kettle.bpm),
+        (Some("Идрис Вале"), Some(0.42), Some(120.0))
+    );
+    assert!(kettle.ready);
+    let lists: Vec<(&str, u32)> = got.lists.iter().map(|l| (l.id.as_str(), l.count)).collect();
+    let road = format!("playlist:{road}");
+    assert_eq!(lists, [("liked", 2), (road.as_str(), 2)]);
+
+    // Списки открываются только хозяину
+    let titles = |songs: Vec<Song>| songs.into_iter().map(|s| s.title).collect::<Vec<_>>();
+    assert_eq!(
+        titles(list(ANN, &road).await),
+        ["Последний берег", "Медный чайник"]
+    );
+    assert_eq!(list(ANN, "liked").await.len(), 2);
+    assert_eq!(list(BEN, &road).await, []);
+    assert_eq!(list(BEN, "liked").await, []);
+    assert_eq!(list(nobody, &road).await, []);
+    for strange in ["", "playlist:x", "liked:1", "что-то"] {
+        let id: String = url::form_urlencoded::byte_serialize(strange.as_bytes()).collect();
+        assert_eq!(list(ANN, &id).await, [], "{strange}");
+    }
+
+    let found = offer(BEN, "&q=%D0%BA%D0%BE%D0%BB%D0%BE%D0%B4%D1%86%D1%8B").await;
+    let album = format!("album:{}", wells.id);
+    assert_eq!(found.lists[0].id, album);
+    assert_eq!(list(BEN, &album).await.len(), 3);
+
+    // Звук: ссылка, доли этого же файла и яркое место на сильной доле
+    let kettle = wells.tracks[0].to_string();
+    let Sound::Ready(play) = sound(ANN, &kettle, "").await else {
+        panic!("файл на сервере")
+    };
+    assert!(play.url.starts_with("http"), "{}", play.url);
+    assert_eq!(play.mime_type, "audio/mp4; codecs=\"Opus\"");
+    assert_eq!((play.downbeats_ms.len(), play.downbeats_ms[1]), (90, 2000));
+    let at = play.highlight_ms.unwrap();
+    assert!((70_000..=90_000).contains(&at) && at % 2000 == 0, "{at}");
+
+    // AAC ещё нет: копию ставят в очередь, а у готовой доли те же
+    assert!(matches!(
+        sound(ANN, &kettle, "&aac=true").await,
+        Sound::Waiting { .. }
+    ));
+    sqlx::query(
+        "INSERT INTO audio_renditions (source_file_id, kind, storage_key, codec, container, bitrate_kbps, duration_ms, size_bytes)
+         VALUES ($1, 'aac256', 'audio/copy.m4a', 'aac', 'mp4', 256, 180000, 1000)",
+    )
+    .bind(file)
+    .execute(&db)
+    .await
+    .unwrap();
+    let Sound::Ready(play) = sound(ANN, &kettle, "&aac=true").await else {
+        panic!("копия готова")
+    };
+    assert_eq!(play.mime_type, "audio/mp4; codecs=\"mp4a.40.2\"");
+    assert_eq!(play.downbeats_ms.len(), 90);
+
+    for id in [Uuid::now_v7().to_string(), "x".into()] {
+        assert_eq!(sound(ANN, &id, "").await, Sound::Unavailable);
+    }
+    assert_eq!(sound(nobody, &kettle, "").await, Sound::Unavailable);
+
+    // «Без нецензурного» действует и здесь, а прослушивание в историю не попало
+    sqlx::query("UPDATE tracks SET explicit = true WHERE id = $1")
+        .bind(wells.tracks[0])
+        .execute(&db)
+        .await
+        .unwrap();
+    app.call(
+        axum::http::Method::PATCH,
+        "/api/settings",
+        Some(json!({ "hideExplicit": true })),
+        &ann,
+    )
+    .await;
+    assert_eq!(titles(offer(ANN, "").await.songs), ["Мельница"]);
+    let plays: i64 = sqlx::query_scalar("SELECT count(*) FROM play_events")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(plays, 0);
+    let res = app.get("/api/hub/v1/music?sub=1", &ben).await;
+    assert_eq!(res.status, StatusCode::UNAUTHORIZED);
 }

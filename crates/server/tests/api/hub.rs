@@ -65,6 +65,9 @@ async fn without_a_hub_everything_is_as_before(db: PgPool) {
         "rooms",
         "search?q=x",
         "ost-lookup?title=x",
+        "music",
+        "music/list?id=liked",
+        "music/song?id=x",
     ] {
         for auth in [Auth::None, bridge()] {
             let res = app.get(&format!("/api/hub/v1/{path}"), &auth).await;

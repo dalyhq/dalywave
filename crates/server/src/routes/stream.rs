@@ -13,7 +13,9 @@ use dalywave_protocol::{
     ErrorBody,
     catalog::AudioStatus,
     jobs::{AcquireReason, Acquisition},
-    stream::{StreamPending, StreamPreparing, StreamQuery, StreamReady, TrackStream},
+    stream::{
+        StreamPending, StreamPreparing, StreamQuality, StreamQuery, StreamReady, TrackStream,
+    },
 };
 use uuid::Uuid;
 
@@ -35,7 +37,7 @@ pub fn routes() -> Router<AppState> {
         .route("/acquisitions/{id}", get(acquisition))
 }
 
-async fn ready(st: &AppState, picked: Picked) -> AppResult<Response> {
+async fn ready(st: &AppState, picked: Picked) -> AppResult<TrackStream> {
     let Picked {
         file,
         quality,
@@ -48,7 +50,7 @@ async fn ready(st: &AppState, picked: Picked) -> AppResult<Response> {
         .map_err(|e| {
             AppError::Unavailable(format!("хранилище не подписало ссылку на аудио: {e}"))
         })?;
-    let body = TrackStream::Ready(StreamReady {
+    Ok(TrackStream::Ready(StreamReady {
         url: url.to_string(),
         expires_at: Utc::now() + AUDIO_GET_TTL,
         file_id: file.id,
@@ -62,29 +64,38 @@ async fn ready(st: &AppState, picked: Picked) -> AppResult<Response> {
         waveform: file.waveform,
         quality,
         lossless,
-    });
-    // В ответе подписанная ссылка со сроком: кешировать его нельзя
-    Ok((
-        StatusCode::OK,
-        [(header::CACHE_CONTROL, "no-store")],
-        Json(body),
-    )
-        .into_response())
+    }))
 }
 
 /// Готовый файл или «копию делают, спросить через 2 с» (AVPlayer, своя музыка в формате, который клиенты
 /// не играют).
-async fn respond(st: &AppState, pick: ApplePick) -> AppResult<Response> {
+async fn picked(st: &AppState, pick: ApplePick) -> AppResult<TrackStream> {
     match pick {
-        ApplePick::Ready(picked) => ready(st, picked).await,
-        ApplePick::Preparing => Ok((
+        ApplePick::Ready(p) => ready(st, p).await,
+        ApplePick::Preparing => Ok(TrackStream::Preparing(StreamPreparing {
+            retry_after_ms: 2000,
+        })),
+    }
+}
+
+fn respond(body: TrackStream) -> Response {
+    match &body {
+        // В ответе подписанная ссылка со сроком: кешировать его нельзя
+        TrackStream::Ready(_) => (
+            StatusCode::OK,
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(body),
+        )
+            .into_response(),
+        TrackStream::Preparing(_) => (
             StatusCode::ACCEPTED,
             [(header::RETRY_AFTER, "2")],
-            Json(TrackStream::Preparing(StreamPreparing {
-                retry_after_ms: 2000,
-            })),
+            Json(body),
         )
-            .into_response()),
+            .into_response(),
+        TrackStream::Acquiring(_) | TrackStream::WaitingForDownloader(_) => {
+            (StatusCode::ACCEPTED, Json(body)).into_response()
+        }
     }
 }
 
@@ -135,30 +146,43 @@ pub async fn stream(
     Path(id): Path<Uuid>,
     Query(q): Query<StreamQuery>,
 ) -> AppResult<Response> {
+    let user = principal.user.id;
+    let quality = renditions::quality_for(q.quality, q.network, &settings::of(&st.db, user).await?);
+    Ok(respond(
+        open(&st, user, id, quality, q.aac == Some(true)).await?,
+    ))
+}
+
+/// Файл трека для этого человека; нет файла — скачивание вне очереди. `aac` — для плеера без Opus и Vorbis.
+pub async fn open(
+    st: &AppState,
+    user: Uuid,
+    id: Uuid,
+    quality: StreamQuality,
+    aac: bool,
+) -> AppResult<TrackStream> {
     let recording = sqlx::query_scalar!("SELECT recording_id FROM tracks WHERE id = $1", id)
         .fetch_optional(&st.db)
         .await?
         .ok_or(AppError::NotFound)?;
-    let user_settings = settings::of(&st.db, principal.user.id).await?;
-    let quality = renditions::quality_for(q.quality, q.network, &user_settings);
     // AVPlayer (Apple TV): только то, что он играет, иначе копия AAC
-    if q.aac == Some(true)
+    if aac
         && let Some(recording) = recording
         && let Some(pick) = renditions::pick_apple(&st.db, recording, quality).await?
     {
-        return respond(&st, pick).await;
+        return picked(st, pick).await;
     }
     if let Some(recording) = recording
         && let Some(pick) = renditions::pick(&st.db, recording, quality).await?
     {
-        return respond(&st, pick).await;
+        return picked(st, pick).await;
     }
     // Скачивать некому: загрузчик выключен на этом сервере
     if !st.config.features.downloader {
-        return Err(not_playable(&st, id).await?);
+        return Err(not_playable(st, id).await?);
     }
     let req = Request::new(id, AcquireReason::Play, lanes::NOW)
-        .by(principal.user.id)
+        .by(user)
         .priority(PLAY_PRIORITY);
     let acquisition_id = match acquire::request(&st.db, &st.deezer, req).await? {
         Enqueue::Queued { acquisition_id, .. } | Enqueue::Active { acquisition_id } => {
@@ -172,14 +196,14 @@ pub async fn stream(
                     .await?;
             return match recording {
                 Some(r) => match renditions::pick(&st.db, r, quality).await? {
-                    Some(pick) => respond(&st, pick).await,
+                    Some(pick) => picked(st, pick).await,
                     None => Err(AppError::Unavailable("файл записи недоступен".into())),
                 },
                 None => Err(AppError::NotFound),
             };
         }
         Enqueue::Skipped("needs_review" | "no_deezer_id") => {
-            return Err(not_playable(&st, id).await?);
+            return Err(not_playable(st, id).await?);
         }
         Enqueue::Skipped("no_recording") => {
             return Err(AppError::Unavailable(
@@ -197,12 +221,11 @@ pub async fn stream(
         queue_position: info.queue_position.unwrap_or(0),
         downloaders_online: info.downloaders_online,
     };
-    let body = if info.waiting_for_downloader {
+    Ok(if info.waiting_for_downloader {
         TrackStream::WaitingForDownloader(pending)
     } else {
         TrackStream::Acquiring(pending)
-    };
-    Ok((StatusCode::ACCEPTED, Json(body)).into_response())
+    })
 }
 
 #[utoipa::path(

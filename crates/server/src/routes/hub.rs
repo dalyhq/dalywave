@@ -9,7 +9,10 @@ use axum::{
     http::{HeaderMap, StatusCode, request::Parts},
     routing::{get, post},
 };
-use dalyhub_protocol::bridge::{Feed, Hit, Items, Manifest, Person, Room, Soundtrack};
+use dalyhub_protocol::{
+    bridge::{Feed, Hit, Items, Manifest, Person, Room, Soundtrack},
+    music::{Shelf, Song, Sound},
+};
 use dalywave_protocol::ErrorBody;
 use serde::Deserialize;
 use utoipa::IntoParams;
@@ -18,7 +21,7 @@ use uuid::Uuid;
 use crate::{
     auth::bearer,
     crypto::secrets_match,
-    dalyhub::{self, Link, manifest, ost, people, shelf, words::Lang},
+    dalyhub::{self, Link, manifest, music, ost, people, shelf, words::Lang},
     error::{AppError, AppResult},
     extract::{Json, Query},
     state::AppState,
@@ -26,6 +29,8 @@ use crate::{
 
 const SEARCH: usize = 6;
 const MAX_SEARCH: usize = 20;
+const SONGS: usize = 30;
+const MAX_SONGS: usize = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -35,6 +40,9 @@ pub fn routes() -> Router<AppState> {
         .route("/hub/v1/search", get(search))
         .route("/hub/v1/people", post(person))
         .route("/hub/v1/ost-lookup", get(ost_lookup))
+        .route("/hub/v1/music", get(self::music))
+        .route("/hub/v1/music/list", get(music_list))
+        .route("/hub/v1/music/song", get(music_song))
 }
 
 /// Запрос пришёл от подключённого Хаба. Токен сравнивается за постоянное время.
@@ -259,4 +267,93 @@ pub async fn ost_lookup(
         composer: q.composer,
     };
     Ok(Json(ost::find(&st, &link, &film).await?))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/hub/v1/music",
+    tag = "hub",
+    operation_id = "bridge_music",
+    security(("bridge" = [])),
+    params(BridgeSearch),
+    responses(
+        (status = 200, description = "Песни и списки человека для других сервисов: без `q` — любимое и плейлисты, с `q` — найденное (`Shelf` моста)"),
+        (status = 401, description = "Сервер не подключён к DalyHub или токен чужой", body = ErrorBody),
+    ),
+)]
+pub async fn music(
+    State(st): State<AppState>,
+    Bridge(link): Bridge,
+    Query(q): Query<BridgeSearch>,
+) -> AppResult<Json<Shelf>> {
+    let text: String = q.q.trim().chars().take(200).collect();
+    let limit = q.limit.unwrap_or(SONGS).clamp(1, MAX_SONGS);
+    Ok(Json(match whose(q.sub).user(&st, &link).await? {
+        None => Shelf::default(),
+        Some(user) if text.is_empty() => music::offer(&st, user, limit).await?,
+        Some(user) => music::search(&st, user, &text, limit).await?,
+    }))
+}
+
+fn whose(sub: Option<Uuid>) -> Whose {
+    Whose { sub, lang: None }
+}
+
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[serde(default)]
+#[into_params(parameter_in = Query)]
+pub struct MusicQuery {
+    /// `sub` человека в Хабе
+    pub sub: Option<Uuid>,
+    /// Номер списка или песни из `/api/hub/v1/music`
+    pub id: String,
+    /// Плеер без Opus (iPhone, iPad, Mac, Safari)
+    pub aac: bool,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/hub/v1/music/list",
+    tag = "hub",
+    operation_id = "bridge_music_list",
+    security(("bridge" = [])),
+    params(MusicQuery),
+    responses(
+        (status = 200, description = "Песни списка по порядку, до 200 (`Items<Song>` моста)"),
+        (status = 401, description = "Сервер не подключён к DalyHub или токен чужой", body = ErrorBody),
+    ),
+)]
+pub async fn music_list(
+    State(st): State<AppState>,
+    Bridge(link): Bridge,
+    Query(q): Query<MusicQuery>,
+) -> AppResult<Json<Items<Song>>> {
+    let items = match whose(q.sub).user(&st, &link).await? {
+        Some(user) => music::list(&st, user, &q.id).await?,
+        None => Vec::new(),
+    };
+    Ok(Json(Items { items }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/hub/v1/music/song",
+    tag = "hub",
+    operation_id = "bridge_music_song",
+    security(("bridge" = [])),
+    params(MusicQuery),
+    responses(
+        (status = 200, description = "Временная ссылка на звук, «подождите» или «нет такой песни» (`Sound` моста)"),
+        (status = 401, description = "Сервер не подключён к DalyHub или токен чужой", body = ErrorBody),
+    ),
+)]
+pub async fn music_song(
+    State(st): State<AppState>,
+    Bridge(link): Bridge,
+    Query(q): Query<MusicQuery>,
+) -> AppResult<Json<Sound>> {
+    Ok(Json(match whose(q.sub).user(&st, &link).await? {
+        Some(user) => music::sound(&st, user, &q.id, q.aac).await?,
+        None => Sound::Unavailable,
+    }))
 }

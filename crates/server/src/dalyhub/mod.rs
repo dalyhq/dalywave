@@ -7,6 +7,7 @@
 pub mod cli;
 pub mod link;
 pub mod manifest;
+pub mod music;
 pub mod ost;
 pub mod outbox;
 pub mod people;

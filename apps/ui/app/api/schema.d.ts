@@ -2047,6 +2047,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hub/v1/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_music"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/music/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_music_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hub/v1/music/song": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bridge_music_song"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hub/v1/ost-lookup": {
         parameters: {
             query?: never;
@@ -16529,6 +16577,107 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Версия, адрес, приложения, здоровье, диски и нагрузка (`Manifest` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_music: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description Сколько находок: по умолчанию 6, не больше 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Песни и списки человека для других сервисов: без `q` — любимое и плейлисты, с `q` — найденное (`Shelf` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_music_list: {
+        parameters: {
+            query?: {
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description Номер списка или песни из `/api/hub/v1/music` */
+                id?: string;
+                /** @description Плеер без Opus (iPhone, iPad, Mac, Safari) */
+                aac?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Песни списка по порядку, до 200 (`Items<Song>` моста) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Сервер не подключён к DalyHub или токен чужой */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bridge_music_song: {
+        parameters: {
+            query?: {
+                /** @description `sub` человека в Хабе */
+                sub?: string;
+                /** @description Номер списка или песни из `/api/hub/v1/music` */
+                id?: string;
+                /** @description Плеер без Opus (iPhone, iPad, Mac, Safari) */
+                aac?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Временная ссылка на звук, «подождите» или «нет такой песни» (`Sound` моста) */
             200: {
                 headers: {
                     [name: string]: unknown;
