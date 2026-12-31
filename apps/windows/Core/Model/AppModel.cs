@@ -168,22 +168,49 @@ public sealed class AppModel : Model {
 
     /// <summary>Ссылка dalywave://… из браузера, уведомления или другой программы</summary>
     public void Open(string link) {
-        if (!Uri.TryCreate(link, UriKind.Absolute, out var u) || u.Scheme != "dalywave") return;
+        if (AppLink.Of(link) is not { } u) return;
         switch (u.Host) {
-            case "": break;
-            case "server": if (Query(u, "url") is { } url) { OfferedServer = url; LeaveServer(); } break;
+            case "server": if (u["url"] is { } url) { OfferedServer = url; LeaveServer(); } break;
             case "auth": if (back is { } b) b.TrySetResult(link); else Core.Send("auth.complete", new JsonObject { ["url"] = link }); break;
             // Ссылка на песню или текст, в котором она есть
-            case "share": if ((Query(u, "url") ?? Query(u, "text"))?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(x => x.StartsWith("http://") || x.StartsWith("https://")) is { } song) Router.Sheet = new Sheet.Link(song); break;
-            default: Visit("/" + u.Host + u.AbsolutePath + u.Query); break;
+            case "share": if ((u["url"] ?? u["text"])?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(x => x.StartsWith("http://") || x.StartsWith("https://")) is { } song) Router.Sheet = new Sheet.Link(song); break;
+            default: Follow(u); break;
         }
         Front();
     }
-    private static string? Query(Uri u, string name) => u.Query.TrimStart('?').Split('&').Select(x => x.Split('=', 2)).FirstOrDefault(x => x.Length == 2 && x[0] == name) is [_, var v] ? Uri.UnescapeDataString(v.Replace('+', ' ')) : null;
+    /// <summary>Место или музыка по ссылке. Сервер по ней не меняем: незнакомый адрес — смотрим, есть ли такое у нас</summary>
+    private async void Follow(AppLink link) {
+        // Приложение могло запуститься от этого нажатия
+        for (var i = 0; i < 200 && Phase == Phase.Starting; i++) await Task.Delay(50);
+        if (Phase != Phase.Ready) { Show("link.signIn", error: true); return; }
+        try {
+            if (link.Elsewhere(Server.Url)) {
+                if (link.Probe is not { } probe) { Show("link.elsewhere", error: true); return; }
+                try { await Core.Get<JsonNode>(probe); } catch (CoreError e) when (e.Status == 404) { Show("link.elsewhere", error: true); return; }
+            }
+            switch (link.Host) {
+                case "play": if (link.Play is { } p) await Listen(p); break;
+                case "wave": Player.StartWave(link.Wave); break;
+                default: Visit(link.Path); break;
+            }
+        } catch (CoreError) { Show("pl.failed", error: true); }
+    }
+    private async Task Listen(AppLink.Listen p) {
+        if (p.Type == null) { if (Player.Now.Current == null) Player.StartWave(); else Player.Play(); return; }
+        var (tracks, from) = p.Type switch {
+            "album" => await Core.Get<AlbumDetail>($"/api/albums/{p.Id}") is var d ? ((IEnumerable<Track>)d.Tracks, PlayFrom.Of(ContextType.Album, p.Id, d.Album.Title)) : default,
+            "artist" => await Core.Get<ArtistDetail>($"/api/artists/{p.Id}") is var d ? (d.TopTracks, PlayFrom.Of(ContextType.Artist, p.Id, d.Artist.Name)) : default,
+            "playlist" => await Core.Get<PlaylistDetail>($"/api/playlists/{p.Id}") is var d ? (d.Items.Select(i => i.Track), PlayFrom.Of(ContextType.Playlist, p.Id, d.Playlist.Name)) : default,
+            "track" => await Core.Get<Track>($"/api/tracks/{p.Id}") is var x ? ([x], PlayFrom.Of(ContextType.Search, null, x.Title)) : default,
+            _ => ((await Core.Get<LikedTrackPage>("/api/library/tracks?limit=200")).Items.Select(i => i.Track), PlayFrom.Of(ContextType.Library, "liked", L("pages.liked.title"))),
+        };
+        var all = tracks.ToList();
+        Player.Play(all, from, at: all.FindIndex(x => x.Id == p.Track) is >= 0 and var at ? at : null);
+    }
 
     /// <summary>Ссылка из уведомления или другого приложения: трек — окном, админка — на сайте</summary>
     public async void Visit(string path) {
-        switch (path.Split('/', StringSplitOptions.RemoveEmptyEntries)) {
+        switch (path.Split('?')[0].Split('/', StringSplitOptions.RemoveEmptyEntries)) {
             case ["track", var id, ..]: try { Router.Sheet = new Sheet.Credits(await Core.Get<Track>($"/api/tracks/{id}")); } catch (CoreError) { Show("common.loadFailed", error: true); } break;
             case ["admin", ..]: OpenSite(path); break;
             default: Router.Open(path); break;
@@ -219,7 +246,7 @@ public sealed class AppModel : Model {
         try {
             var ticket = await Core.Api<BrowserTicket>("POST", $"/api/auth/oidc/{Client.Q(provider)}/connect", new JsonObject { ["purpose"] = purpose, ["redirectUri"] = "dalywave://auth" });
             if (await Through(Url(ticket.Url)) is not { } link) return;
-            if (Uri.TryCreate(link, UriKind.Absolute, out var u) && Query(u, "error") is { } error && error != "cancelled") Show($"connect.error.{error}", error: true);
+            if (AppLink.Of(link)?["error"] is { } error && error != "cancelled") Show($"connect.error.{error}", error: true);
             await Friends.Load();
         } catch (CoreError) { Show("friends.failed", error: true); }
     }

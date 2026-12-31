@@ -204,25 +204,41 @@ final class AppModel {
     }
 
     func open(_ url: URL) {
-        guard url.scheme == "dalywave" else { return }
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        switch url.host() {
+        guard let link = AppLink(url) else { return }
+        switch link.host {
         case "server":
-            offeredServer = query?.first { $0.name == "url" }?.value
+            offeredServer = link["url"]
             if offeredServer != nil { leaveServer() }
         case "auth": Task { _ = try? await core.data("auth.complete", ["url": .string(url.absoluteString)]) }
         // Из «Поделиться» другого приложения: ссылка на песню или текст, в котором она есть
         case "share":
-            let text = query?.first { $0.name == "url" || $0.name == "text" }?.value ?? ""
-            if let link = text.firstMatch(of: /https?:\/\/\S+/) { router.sheet = .link(String(link.output)) }
-        case let host?: visit("/" + host + url.path())
-        default: break
+            let text = link["url"] ?? link["text"] ?? ""
+            if let song = text.firstMatch(of: /https?:\/\/\S+/) { router.sheet = .link(String(song.output)) }
+        default: Task { await follow(link) }
         }
+    }
+    /// Место или музыка по ссылке. Сервер по ней не меняем: незнакомый адрес — смотрим, есть ли такое у нас.
+    private func follow(_ link: AppLink) async {
+        guard await whenReady() else { return show("link.signIn", error: true) }
+        do {
+            if link.elsewhere(server.url) {
+                guard let probe = link.probe else { return show("link.elsewhere", error: true) }
+                do { _ = try await core.api("GET", probe, as: JSON.self) }
+                catch let e as CoreError where e.status == 404 { return show("link.elsewhere", error: true) }
+            }
+            switch link.host {
+            case "play":
+                guard let p = link.play else { return }
+                try await perform(p.type.map { VoiceCommand(action: "play", kind: $0, id: p.id, track: p.track) } ?? VoiceCommand(action: "resume"))
+            case "wave": try await perform(VoiceCommand(action: "wave", mood: link["mood"], activity: link["activity"], character: link["character"], language: link["language"]))
+            default: visit(link.path)
+            }
+        } catch { show("pl.failed", error: true) }
     }
 
     /// Ссылка из уведомления или другого приложения: трек — листом, админка — на сайте.
     func visit(_ path: String) {
-        let p = path.split(separator: "/").map(String.init)
+        let p = (path.split(separator: "?").first ?? "").split(separator: "/").map(String.init)
         switch p.first {
         case "track" where p.count > 1:
             Task {

@@ -206,8 +206,23 @@ class AppModel(context: Context, config: JsonObject, ask: (String, JsonElement) 
             "auth" -> returning?.complete(link.toString()) ?: core.scope.launch { runCatching { core.data("auth.complete", obj("url" to link.toString())) } }
             "share" -> share(link.getQueryParameter("url") ?: link.getQueryParameter("text").orEmpty())
             null -> {}
-            else -> router.open("/" + link.host + link.path.orEmpty() + (link.encodedQuery?.let { "?$it" } ?: ""))
+            else -> core.scope.launch { follow(AppLink(link)) }
         }
+    }
+    /** Место или музыка по ссылке. Сервер по ней не меняем: незнакомый адрес — смотрим, есть ли такое у нас. */
+    private suspend fun follow(link: AppLink) {
+        if (!whenReady()) return show("link.signIn", error = true)
+        try {
+            if (link.elsewhere(server.url)) {
+                val probe = link.probe ?: return show("link.elsewhere", error = true)
+                try { core.get<JsonElement>(probe) } catch (e: CoreError) { if (e.status == 404) return show("link.elsewhere", error = true) else throw e }
+            }
+            when (link.host) {
+                "play" -> link.play?.let { p -> if (p.type != null) perform(p.type, p.id, track = p.track) else if (player.track == null) player.startWave() else player.play() }
+                "wave" -> player.startWave(link.wave)
+                else -> router.open(link.path)
+            }
+        } catch (_: CoreError) { show("pl.failed", error = true) }
     }
     /** Из «Поделиться» другого приложения: ссылка на песню или текст, в котором она есть. */
     fun share(text: String) {

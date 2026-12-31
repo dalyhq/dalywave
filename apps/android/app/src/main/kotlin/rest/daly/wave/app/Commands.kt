@@ -9,8 +9,8 @@ import rest.daly.wave.ui.name
 /** Плейлист, альбом, артист или трек, найденный по словам. */
 data class Found(val kind: String, val id: String, val title: String, val subtitle: String = "", val image: String? = null)
 
-/** Включить по просьбе извне: машина, голос, «Продолжить». Пустая просьба — волна. */
-suspend fun AppModel.perform(kind: String, id: String, query: String? = null) {
+/** Включить по просьбе извне: машина, голос, ссылка, «Продолжить». Пустая просьба — волна; track — с какого трека начать. */
+suspend fun AppModel.perform(kind: String, id: String, query: String? = null, track: String? = null) {
     if (!whenReady()) return
     if (query != null) { find(query).firstOrNull()?.let { perform(it.kind, it.id) } ?: player.startWave(); return }
     val (tracks, name) = when (kind) {
@@ -21,7 +21,7 @@ suspend fun AppModel.perform(kind: String, id: String, query: String? = null) {
         "liked" -> core.get<LikedTrackPage>("/api/library/tracks?limit=200").items.map { it.track } to t("pages.liked.title")
         else -> { player.startWave(); return }
     }
-    player.play(tracks, when (kind) { "track" -> PlayFrom(ContextType.Search, title = name); "liked" -> PlayFrom(id = kind, title = name); else -> PlayFrom(ContextType.entries.first { it.raw == kind }, id, name) })
+    player.play(tracks, when (kind) { "track" -> PlayFrom(ContextType.Search, title = name); "liked" -> PlayFrom(id = kind, title = name); else -> PlayFrom(ContextType.entries.first { it.raw == kind }, id, name) }, at = tracks.indexOfFirst { it.id == track }.takeIf { it >= 0 })
 }
 
 fun plain(s: String) = s.lowercase().replace('ё', 'е').split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }.joinToString(" ")

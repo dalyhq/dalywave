@@ -5,6 +5,8 @@ struct VoiceCommand: Codable, Sendable {
     var action: String
     var mood, activity, character, language: String?
     var kind, id, title, query: String?
+    /// С какого трека альбома или плейлиста начать.
+    var track: String?
     var shuffle: Bool?
 
     var wave: WaveSettings {
@@ -39,12 +41,12 @@ extension AppModel {
         case "wave": player.startWave([c.mood, c.activity, c.character, c.language].contains { $0 != nil } ? c.wave : nil)
         case "search":
             if let f = try await find(c.query ?? "", kind: c.kind).first { try await start(f.kind, f.id, f.title, c.shuffle ?? false) }
-        case "play": try await start(c.kind ?? "", c.id ?? "", c.title, c.shuffle ?? false)
+        case "play": try await start(c.kind ?? "", c.id ?? "", c.title, c.shuffle ?? false, at: c.track)
         default: break
         }
     }
 
-    private func start(_ kind: String, _ id: String, _ title: String?, _ shuffle: Bool) async throws {
+    private func start(_ kind: String, _ id: String, _ title: String?, _ shuffle: Bool, at track: String? = nil) async throws {
         let tracks: [Track], name: String
         switch kind {
         case "album": let d: AlbumDetail = try await core.get("/api/albums/\(id)"); (tracks, name) = (d.tracks, d.album.title)
@@ -54,7 +56,7 @@ extension AppModel {
         case "liked": tracks = try await core.get("/api/library/tracks?limit=200", as: LikedTrackPage.self).items.map(\.track); name = t("pages.liked.title")
         default: return
         }
-        player.play(tracks, from: PlayFrom(type: ContextType(rawValue: kind) ?? .library, id: kind == "track" ? nil : id, title: name), shuffle: shuffle ? true : nil)
+        player.play(tracks, from: PlayFrom(type: ContextType(rawValue: kind) ?? .library, id: kind == "track" ? nil : id, title: name), at: track.flatMap { id in tracks.firstIndex { $0.id == id } }, shuffle: shuffle ? true : nil)
     }
 
     /// Свои плейлисты, затем каталог; лучшее совпадение — первым.
