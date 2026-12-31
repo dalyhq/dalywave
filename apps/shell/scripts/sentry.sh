@@ -1,6 +1,6 @@
 #!/bin/bash
 # Выпуск в Sentry: make release-sentry [VERSION=0.2.0] — после make release, когда «Образы» в Actions
-# позеленеют. Карты кода сайта собрал CI (images.yml, стадия maps), таблицу имён Android — «Приложения»,
+# позеленеют. Карты кода сайта собрал CI (images.yml, стадия maps), таблица имён Android и
 # символы Apple лежат на этом Mac. Чего нет, пропускается с предупреждением: ошибки тех сборок придут без имён.
 # Ключ — вход программы sentry на этом Mac (sentry auth login): в репозитории и на GitHub его нет.
 set -euo pipefail
@@ -28,8 +28,15 @@ for arch in "$work"/maps/maps-*; do
   sentry sourcemap upload "$org/$project" "$arch" --release "$name" --url-prefix 'app:///' --no-rewrite --wait
 done
 
-run="$(run_of desktop.yml)"
-if [ -n "$run" ] && gh run download "$run" --name android-mapping --dir "$work/android" 2>/dev/null; then
+# Таблица нужна от той сборки, что в выпуске: APK обычно собирает этот Mac, иначе — CI
+built=apps/android/app/build/outputs
+if [ "$(plutil -extract elements.0.versionName raw "$built/apk/release/output-metadata.json" 2>/dev/null)" = "$version" ] && [ -f "$built/mapping/release/mapping.txt" ]; then
+  mkdir -p "$work/android" && cp "$built/mapping/release/mapping.txt" "$work/android/"
+else
+  run="$(run_of desktop.yml)"
+  [ -z "$run" ] || gh run download "$run" --name android-mapping --dir "$work/android" 2>/dev/null || true
+fi
+if [ -f "$work/android/mapping.txt" ]; then
   # Тот же номер считает сервер (crates/server/src/problems.rs, mapping)
   id="$(python3 -c 'import sys, uuid; print(uuid.uuid5(uuid.NAMESPACE_DNS, sys.argv[1]))' "dalywave-android-$version")"
   sentry debug-files proguard upload "$org/$project" "$work/android/mapping.txt" --uuid "$id"
