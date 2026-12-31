@@ -1,6 +1,7 @@
-//! Автообновление: сервер отвечает на `/api/updates/{target}/{arch}/{current_version}`
+//! Автообновление: свой сервер берёт выпуски с GitHub и отвечает на `/api/updates/{target}/{arch}/{current_version}`
 //! (204 — обновлений нет). Договор, архив и подпись — те же, что у tauri-plugin-updater в прежнем
-//! приложении: старые приложения обновляются до новых обычным путём, и наоборот.
+//! приложении: старые приложения обновляются до новых обычным путём, и наоборот. Свой сервер может быть старым и о
+//! выпусках не знать — тогда спрашиваем сервер проекта. Верить им не нужно: файл подписан ключом проекта.
 //!
 //! Проверка — при запуске (через 20 с) и раз в 6 часов. Найденное обновление сразу скачивается в
 //! фоне в папку кэша и проверяется подписью, затем — тихое «Обновление готово — Перезапустить» в
@@ -105,7 +106,10 @@ struct Update {
 pub struct Source {
     pub app: PathBuf,
     pub version: String,
-    pub server: String,
+    /// Сервер стенда: только он, и никого больше
+    pub server: Option<String>,
+    /// Кого спросить, когда у своего сервера новее ничего нет
+    pub project: String,
     /// Открытый ключ minisign, как в tauri.conf.json
     pub key: String,
     pub cache: PathBuf,
@@ -120,11 +124,11 @@ impl Source {
             let base = crate::local_data();
             base.join("rest.daly.wave")
         });
-        let server = cfg.update_server.as_deref().unwrap_or(PRODUCTION_SERVER);
         Self {
             app: app.into(),
             version: version.into(),
-            server: server.into(),
+            server: cfg.update_server.clone(),
+            project: PRODUCTION_SERVER.into(),
             key: PUBLIC_KEY.into(),
             cache: cache.join("updates"),
         }
@@ -216,13 +220,36 @@ impl Updates {
         }
     }
 
-    /// Спросить сервер; `None` — новее ничего нет.
+    /// Спросить свой сервер, а если у него новее ничего нет — сервер проекта. Ошибка — только когда не ответил никто.
     async fn ask(&self) -> Result<Option<Update>> {
+        let s = &self.source;
+        let mut servers = match &s.server {
+            Some(only) => vec![only.clone()],
+            None => vec![self.core.server(), s.project.clone()],
+        };
+        servers
+            .iter_mut()
+            .for_each(|s| s.truncate(s.trim_end_matches('/').len()));
+        servers.dedup();
+        let (mut heard, mut failed) = (false, None);
+        for server in servers.iter().filter(|s| s.starts_with("http")) {
+            match self.ask_at(server).await {
+                Ok(Some(update)) => return Ok(Some(update)),
+                Ok(None) => heard = true,
+                Err(e) => failed = Some(e),
+            }
+        }
+        match failed {
+            Some(e) if !heard => Err(e),
+            _ => Ok(None),
+        }
+    }
+
+    async fn ask_at(&self, server: &str) -> Result<Option<Update>> {
         let s = &self.source;
         let current = Version::parse(&s.version).map_err(Error::update)?;
         let url = format!(
-            "{}/api/updates/{TARGET}/{}/{}",
-            s.server,
+            "{server}/api/updates/{TARGET}/{}/{}",
             std::env::consts::ARCH,
             // «+» версии в адресе — пробел
             s.version.replace('+', "%2B")
@@ -503,7 +530,8 @@ mod tests {
                 "installOnQuit": cfg!(target_os = "macos"),
             })
         );
-        assert_eq!(u.source.server, PRODUCTION_SERVER);
+        assert_eq!(u.source.server, None);
+        assert_eq!(u.source.project, PRODUCTION_SERVER);
         // Ключ прежнего приложения разбирается — и чужую подпись не принимает
         let keys = KeyPair::generate_unencrypted_keypair().unwrap();
         let e = install::verify(
@@ -518,6 +546,7 @@ mod tests {
     /// Сервер со своим выпуском; `reply` меняют по ходу проверки.
     struct Stand {
         _dir: tempfile::TempDir,
+        url: String,
         core: Arc<Fake>,
         updates: Arc<Updates>,
         reply: Arc<Mutex<(u16, Value)>>,
@@ -549,6 +578,11 @@ mod tests {
     }
 
     async fn stand(keys: &KeyPair) -> Stand {
+        stand_beside(keys, None).await
+    }
+
+    /// `own` — свой сервер слушателя: тогда выпуск лежит на сервере проекта.
+    async fn stand_beside(keys: &KeyPair, own: Option<String>) -> Stand {
         let dir = tempfile::tempdir().unwrap();
         let app = dir.path().join("DalyWave.app");
         std::fs::create_dir_all(app.join("Contents")).unwrap();
@@ -577,17 +611,19 @@ mod tests {
             }
         })
         .await;
-        let core = Fake::new(&url);
+        let core = Fake::new(own.as_ref().unwrap_or(&url));
         let cfg = Config {
             cache_dir: Some(dir.path().join("cache")),
-            update_server: Some(url),
+            update_server: own.is_none().then(|| url.clone()),
             ..Config::default()
         };
         let mut source = Source::new(&app, &cfg, "0.1.19");
         source.key = public(keys);
+        source.project = url.clone();
         let updates = Updates::new(core.clone(), reqwest::Client::new(), source, None);
         Stand {
             _dir: dir,
+            url,
             core,
             updates,
             reply,
@@ -609,7 +645,7 @@ mod tests {
                 200,
                 json!({
                     "version": format!("v{version}"), "notes": "Новое", "pub_date": "2026-12-20T10:00:00Z",
-                    "url": format!("{}/file", self.core.url), "signature": signature,
+                    "url": format!("{}/file", self.url), "signature": signature,
                 }),
             );
         }
@@ -674,6 +710,26 @@ mod tests {
             (s.state()["status"].clone(), s.cached().len()),
             (json!("idle"), 0)
         );
+    }
+
+    /// Домашний сервер первый; старый об обновлениях не знает (204) или молчит — выручает сервер проекта.
+    #[tokio::test]
+    async fn own_server_first_then_the_project() {
+        let keys = KeyPair::generate_unencrypted_keypair().unwrap();
+        for status in [204, 500] {
+            let old = serve(move |_, _, _| (status, vec![])).await;
+            let s = stand_beside(&keys, Some(old)).await;
+            s.release(&keys, "0.3.1");
+            let info = s.updates.check().await.unwrap().unwrap();
+            assert_eq!(info.version, "0.3.1");
+        }
+        let project = stand(&keys).await;
+        project.release(&keys, "0.4.0");
+        let own = stand_beside(&keys, Some(project.url.clone())).await;
+        own.release(&keys, "0.3.1");
+        let info = own.updates.check().await.unwrap().unwrap();
+        assert_eq!(info.version, "0.4.0", "ответил свой сервер");
+        assert_eq!((*lock(&project.downloads), *lock(&own.downloads)), (1, 0));
     }
 
     #[tokio::test]
