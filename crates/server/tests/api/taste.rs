@@ -93,6 +93,12 @@ async fn taste_shows_facets_stats_and_what_it_knows(db: PgPool) {
     assert!(empty["knows"]["updatedAt"].is_null());
     assert_eq!(empty["stats"]["dayParts"].as_array().unwrap().len(), 4);
 
+    // У слушателя полдень: иначе в первые часы месяца прослушивания двухчасовой давности — ещё в прошлом
+    sqlx::query("UPDATE reco_settings SET utc_offset_min = (12 - extract(hour FROM now() AT TIME ZONE 'UTC')) * 60")
+        .execute(&db)
+        .await
+        .unwrap();
+
     let s = Synth::new(db.clone());
     taste_on(&s, user, "Rushex", 0, 8).await;
     taste_on(&s, user, "Molchat Doma", 400, 4).await;
