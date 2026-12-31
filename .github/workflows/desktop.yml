@@ -4,8 +4,8 @@ name: Приложения
 # Android, Mac и iPhone. Запуск — вручную или из `make release`. Без «Выпустить» это проверка, что всё
 # собирается: готовые приложения никуда не уходят, даже в артефакты — у публичного репозитория их скачает любой.
 #
-# С «Выпустить» Windows и Android уходят на сервер обновлений: файл — в R2 по ссылке от сервера, затем
-# регистрация выпуска (apps/shell/README.md, «Выпуск»). Установщик — тот же файл: его скачивают с сайта.
+# С «Выпустить» Windows (и Android, если есть ключ) уходят в черновик выпуска GitHub с этой версией; оттуда их
+# сами забирают серверы Wave (docs/releasing.md). Запускать на теге: gh workflow run "Приложения" --ref v0.4.0 -f publish=true
 # Mac и iPhone отсюда не выпускаются: сертификаты есть только на Mac владельца (apps/apple/scripts:
 # mac-app.sh и testflight.sh), здесь они собираются без подписи.
 #
@@ -14,20 +14,15 @@ name: Приложения
 #     (содержимое ~/.tauri/dalywave-updater.key и пароль из связки ключей);
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD — подпись
 #     Android; без них APK собирается неподписанным и не выпускается;
-#   DALYWAVE_RELEASE_TOKEN — выпуск на сервер обновлений (тот же, что в ~/dalywave/.env сервера).
 # Тег v* этот процесс не запускает: по тегу собираются только образы (images.yml).
 
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Выпустить на сервер обновлений
+        description: Положить в черновик выпуска GitHub
         type: boolean
         default: false
-      notes:
-        description: Что нового (видно в настройках приложения)
-        type: string
-        default: ''
 
 concurrency:
   group: desktop-${{ github.ref }}
@@ -71,6 +66,8 @@ jobs:
     name: Windows x64
     needs: ffmpeg-windows
     runs-on: windows-2025
+    permissions:
+      contents: write # черновик выпуска
     steps:
       - uses: actions/checkout@v5
 
@@ -125,26 +122,23 @@ jobs:
         with:
           bun-version: 1.2.21
 
-      - name: Выпуск на сервер обновлений
+      - name: В черновик выпуска
         if: inputs.publish
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          DALYWAVE_RELEASE_TOKEN: ${{ secrets.DALYWAVE_RELEASE_TOKEN }}
-          RELEASE_NOTES: ${{ inputs.notes }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "::error::Нет секрета TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
-          [ -n "$DALYWAVE_RELEASE_TOKEN" ] || { echo "::error::Нет секрета DALYWAVE_RELEASE_TOKEN"; exit 1; }
           cargo install tauri-cli --version 2.12.4 --locked
-          version="$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' apps/shell/Cargo.toml | head -n1)"
-          setup="apps/windows/dist/bundle/nsis/DalyWave_${version}_x64-setup.exe"
-          cargo tauri signer sign --app-version "$version" "$setup" >/dev/null
-          bun apps/shell/scripts/release.ts --target x86_64-pc-windows-msvc --bundle apps/windows/dist/bundle
+          bun apps/shell/scripts/github.ts --only windows --upload
 
   android:
     name: Android
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write # черновик выпуска
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
@@ -206,14 +200,11 @@ jobs:
         with:
           bun-version: 1.2.21
 
-      - name: Выпуск на сервер обновлений
+      - name: В черновик выпуска
         if: inputs.publish && env.ANDROID_KEYSTORE_BASE64 != ''
         env:
-          DALYWAVE_RELEASE_TOKEN: ${{ secrets.DALYWAVE_RELEASE_TOKEN }}
-          RELEASE_NOTES: ${{ inputs.notes }}
-        run: |
-          [ -n "$DALYWAVE_RELEASE_TOKEN" ] || { echo "::error::Нет секрета DALYWAVE_RELEASE_TOKEN"; exit 1; }
-          bun apps/shell/scripts/release.ts --android --apk apps/android/app/build/outputs/apk/release/app-release.apk
+          GH_TOKEN: ${{ github.token }}
+        run: bun apps/shell/scripts/github.ts --only android --upload
 
   apple:
     name: ${{ matrix.name }}

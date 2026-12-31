@@ -206,6 +206,9 @@ don't go back to an older image afterwards. `IMAGE_TAG=latest` follows releases;
 such as `IMAGE_TAG=0.2.0` to update only when you change it. Read the release notes before
 updating, and re-download `docker-compose.yml` when they say so.
 
+The apps need nothing from you: the server takes new versions for Mac, Windows and Android from the GitHub
+release within an hour and the apps people already have update themselves. `DALYWAVE_APPS_REPO=off` turns this off.
+
 ## Backups
 
 **Database.** The `backup` container writes `dalywave-YYYY-MM-DD.sql.gz` every day to the `backups`

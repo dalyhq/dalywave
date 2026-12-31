@@ -1,5 +1,5 @@
 // Установщик для людей: dist/rest.daly.wave.streamDeckPlugin (двойной клик — Stream Deck ставит плагин).
-// Версия — VERSION (её передаёт `make release-streamdeck`, та же, что у приложения) или из package.json.
+// Версия — VERSION (её передаёт `make release-apps`, та же, что у приложения) или из package.json.
 // Упаковка CLI Elgato заодно проверяет манифест, картинки и раскладки.
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'

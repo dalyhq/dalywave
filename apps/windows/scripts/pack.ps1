@@ -1,9 +1,8 @@
 ﻿# Собирает DalyWave для Windows вместе с загрузчиком: apps/windows/dist/bundle/nsis/DalyWave_<версия>_x64-setup.exe
 #   powershell -File apps/windows/scripts/pack.ps1 -Sidecar services/fetcher/dist/sidecar [-Version 0.2.0] [-Dev]
 # Нужны .NET SDK 10 и Rust с целью x86_64-pc-windows-msvc. Загрузчик собирает services/fetcher/sidecar/build-windows.ps1.
-# Имя и папка — как у прежнего установщика: дальше его подписывает и выпускает тот же путь —
-#   cargo tauri signer sign --private-key-path ~/.tauri/dalywave-updater.key --app-version <версия> <файл>
-#   bun apps/shell/scripts/release.ts --target x86_64-pc-windows-msvc --bundle apps/windows/dist/bundle
+# Дальше его подписывает и кладёт в черновик выпуска GitHub (docs/releasing.md)
+#   bun apps/shell/scripts/github.ts --only windows --upload
 # Сам этот скрипт ничего не подписывает и не публикует. -Dev — отдельная «DalyWave Dev» со своими папками и записями.
 param([string]$Sidecar, [string]$Version, [switch]$Dev)
 $ErrorActionPreference = 'Stop'

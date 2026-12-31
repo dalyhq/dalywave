@@ -18,7 +18,7 @@
 | `fetcherDir`, `fetcherLog` | данные и журнал загрузчика | папки прежнего приложения (ниже) |
 | `appPath` | что обновлять: `DalyWave.app` или `DalyWave.exe` | `updates.*` → `unsupported`; в отладочных сборках не передавать |
 | `cacheDir` | кэш приложения | `~/Library/Caches/rest.daly.wave`, `%LOCALAPPDATA%\rest.daly.wave` |
-| `updateServer` | сервер обновлений для стенда | `https://wave.daly.rest`, какой бы сервер ни выбрал слушатель |
+| `updateServer` | единственный сервер обновлений — для стенда | сначала сервер слушателя, затем `https://wave.daly.rest` |
 | `saverPath` | `DalyWave.saver` внутри приложения (macOS) | заставка недоступна, порт 47815 не открывается |
 | `sharedDir` | общая папка приложений Daly с `agent.json`, `agent.lock`, `agent.sock` | Windows — `%APPDATA%\Daly`; macOS — `home.*` → `unsupported`: папку группы приложений знает только приложение |
 | `discordClientId` | id приложения Discord, прежний — `1570333340383445002` | `available: false`; переменная `DALYWAVE_DISCORD_CLIENT_ID` важнее |
@@ -96,7 +96,7 @@
 ## Обновления
 
 `GET /api/updates/{darwin|windows}/{aarch64|x86_64}/{version}`: 204 — новее нет, 200 — `{version, notes, pub_date, url,
-signature}`. Первая проверка — через 20 с после запуска, затем раз в 6 часов; найденное скачивается в фоне. Ключ minisign
+signature}`. Спрашивается сервер слушателя, затем wave.daly.rest: чужой сервер может быть старым. Первая проверка — через 20 с после запуска, затем раз в 6 часов; найденное скачивается в фоне. Ключ minisign
 и формат — от tauri-plugin-updater: `.app.tar.gz` с одной папкой `.app` внутри и установщик NSIS `.exe`. Версия обязана
 быть в подписанном комментарии (`version:`), её пишет `tauri signer sign --app-version`. Старые и новые приложения
 обновляются друг до друга.

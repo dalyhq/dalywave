@@ -39,4 +39,4 @@ sed -i '' "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$versio
 cargo metadata --format-version 1 --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null
 
 echo "Версия приложения: $current → $version"
-echo "Дальше: make release-mac (macOS), make release-android (Android), gh workflow run \"Приложения\" -f publish=true (Windows) и тег v$version (образы сервера)"
+echo "Дальше — docs/releasing.md"

@@ -73,35 +73,24 @@ app: sidecar ## приложение macOS с загрузчиком и заст
 	echo "Подпись: $${id:-ad-hoc}"; \
 	CI=true APPLE_SIGNING_IDENTITY="$${id:--}" cargo tauri build "$${extra[@]}" $(TAURI_ARGS)
 
-# Выпуск приложения (apps/shell/README.md, «Выпуск»): версия — одна, в apps/shell/Cargo.toml.
-# release-mac собирает с подписью обновлений, кладёт архив в R2 по ссылке от сервера и регистрирует
-# выпуск. Токен выпусков — DALYWAVE_RELEASE_TOKEN или связка ключей (запись dalywave-release-token)
+# Выпуск приложений — через GitHub, порядок в docs/releasing.md. Версия — одна, в apps/shell/Cargo.toml
 bump-version: ## новая версия приложения: make bump-version [VERSION=0.2.0], без VERSION — +1 к последней цифре
 	@bash apps/shell/scripts/bump-version.sh "$(VERSION)"
 
-release: ## выпуск везде: версия +1, сайт, TestFlight, Mac, Windows (CI), Stream Deck: make release [NOTES="…"]
-	@NOTES="$(NOTES)" bash apps/shell/scripts/release-all.sh
+release: ## выпуск приложений на GitHub: версия, тег, сборки, черновик: make release [VERSION=0.4.0]
+	@VERSION="$(VERSION)" bash apps/shell/scripts/release-all.sh
+
+release-apps: sidecar ## собрать Mac, Android и Stream Deck и положить в черновик выпуска GitHub
+	NOTARIZE=1 UPDATE=1 bash apps/apple/scripts/mac-app.sh arm64
+	cd apps/android && ./gradlew assembleRelease
+	cd apps/streamdeck && bun install --frozen-lockfile && \
+	  VERSION="$$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' ../shell/Cargo.toml | head -n1)" bun run pack
+	bun apps/shell/scripts/github.ts --only mac --upload
+	bun apps/shell/scripts/github.ts --only android --upload
+	bun apps/shell/scripts/github.ts --only streamdeck --upload
 
 release-sentry: ## выпуск и карты кода в Sentry, когда «Образы» собраны: make release-sentry [VERSION=0.2.0]
 	@VERSION="$(VERSION)" bash apps/shell/scripts/sentry.sh
-
-release-mac: ## собрать и выпустить приложение macOS на сервер обновлений: make release-mac [NOTES="…"]
-	@[ -f "$(UPDATER_KEY)" ] || { echo "Нет $(UPDATER_KEY): без ключа подписи обновлений выпуск невозможен"; exit 1; }
-	@[ -n "$${DALYWAVE_RELEASE_TOKEN:-}" ] || security find-generic-password -s dalywave-release-token -a "$$USER" >/dev/null 2>&1 || \
-	  { echo "Нет токена выпусков: DALYWAVE_RELEASE_TOKEN или запись dalywave-release-token в связке ключей"; exit 1; }
-	@$(MAKE) --no-print-directory app
-	@DALYWAVE_RELEASE_TOKEN="$${DALYWAVE_RELEASE_TOKEN:-$$(security find-generic-password -s dalywave-release-token -a "$$USER" -w)}" \
-	  RELEASE_NOTES="$(NOTES)" bun apps/shell/scripts/release.ts --server "$(SERVER)"
-
-# Плагин Stream Deck — та же версия, что у приложения: pack кладёт её в manifest.json и собирает
-# apps/streamdeck/dist/rest.daly.wave.streamDeckPlugin, release.ts выпускает его как streamdeck/universal
-release-streamdeck: ## собрать и выпустить плагин Stream Deck (скачивание на сайте): make release-streamdeck [NOTES="…"]
-	@[ -n "$${DALYWAVE_RELEASE_TOKEN:-}" ] || security find-generic-password -s dalywave-release-token -a "$$USER" >/dev/null 2>&1 || \
-	  { echo "Нет токена выпусков: DALYWAVE_RELEASE_TOKEN или запись dalywave-release-token в связке ключей"; exit 1; }
-	@cd apps/streamdeck && bun install --frozen-lockfile && \
-	  VERSION="$$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' ../shell/Cargo.toml | head -n1)" bun run pack
-	@DALYWAVE_RELEASE_TOKEN="$${DALYWAVE_RELEASE_TOKEN:-$$(security find-generic-password -s dalywave-release-token -a "$$USER" -w)}" \
-	  RELEASE_NOTES="$(NOTES)" bun apps/shell/scripts/release.ts --streamdeck --server "$(SERVER)"
 
 # Android: JDK 17 + Android SDK/NDK (`~/Library/Android/sdk`). Универсальный APK и AAB (arm64 + armv7).
 ANDROID_SDK ?= $(HOME)/Library/Android/sdk
@@ -117,12 +106,6 @@ android-aab: ## Android: собрать подписанный release AAB дл�
 	JAVA_HOME="$$(/usr/libexec/java_home -v 17 2>/dev/null || true)" \
 	ANDROID_HOME="$(ANDROID_SDK)" NDK_HOME="$(ANDROID_NDK)" ANDROID_NDK_HOME="$(ANDROID_NDK)" \
 	cargo tauri android build --aab --target aarch64 armv7
-
-release-android: android-apk ## Android: собрать APK и опубликовать на wave.daly.rest: make release-android [NOTES="…"]
-	@[ -n "$${DALYWAVE_RELEASE_TOKEN:-}" ] || security find-generic-password -s dalywave-release-token -a "$$USER" >/dev/null 2>&1 || \
-	  { echo "Нет токена выпусков: DALYWAVE_RELEASE_TOKEN или запись dalywave-release-token в связке ключей"; exit 1; }
-	@DALYWAVE_RELEASE_TOKEN="$${DALYWAVE_RELEASE_TOKEN:-$$(security find-generic-password -s dalywave-release-token -a "$$USER" -w)}" \
-	  RELEASE_NOTES="$(NOTES)" bun apps/shell/scripts/release.ts --android --server "$(SERVER)"
 
 # iPhone и iPad: Xcode-проект apps/shell/gen/apple (xcodegen), Rust собирает его фаза «Build Rust Code».
 # Установка на телефон — Run в Xcode (apps/shell/IOS.md). Проверка звука без входа и без звука:
@@ -210,4 +193,4 @@ fmt: ## отформатировать код
 	@if [ -d apps/ui ]; then cd apps/ui && bun run lint --fix; fi
 	@if [ -d services/fetcher ]; then cd services/fetcher && uv run ruff format .; fi
 
-.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-sentry release-mac release-streamdeck release-android android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand hub-sync sqlx-prepare test lint deploy fmt
+.PHONY: help up down db-reset api worker ml downloader ui sidecar app bump-version release release-apps release-sentry android-apk android-aab ios ios-build testflight testflight-tv ios-sim ios-test audio-test test-audio-server design api-types native-gen native-stand hub-sync sqlx-prepare test lint deploy fmt

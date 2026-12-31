@@ -139,8 +139,8 @@ make app
 
 ## Выпуск
 
-Обновления раздаёт наш сервер (`crates/server/src/routes/updates.rs`, решение — в
-`docs/decisions.md`): архив обновления лежит в R2, выпуски — в таблице `app_releases`. Приложение
+Порядок выпуска, имена файлов и подписи — [docs/releasing.md](../../docs/releasing.md): приложения уходят на GitHub,
+серверы забирают их сами (`crates/server/src/app_updates.rs`). Приложение
 спрашивает `GET /api/updates/{target}/{arch}/{версия}` при запуске (через 20 с) и раз в 6 часов,
 найденное качает в фоне и проверяет подписью, затем показывает «Обновление готово — Перезапустить»
 в настройках («О приложении») и в трее. Само оно не перезапускается: ставит обновление по
@@ -151,45 +151,10 @@ NSIS при этом закрывает приложение и открывае
 отсюда; это и `appVersion` в `platform_info`). Новая — `make bump-version VERSION=0.2.0`: заодно
 `MARKETING_VERSION` Xcode-проекта и `Cargo.lock`.
 
-**Шаги выпуска:**
+Установщик выпуска люди скачивают с сайта: меню аккаунта → «Приложения для компьютера» (`/api/downloads`).
 
-1. `make bump-version VERSION=0.2.0`, коммит.
-2. macOS: `make release-mac NOTES="Что нового"` — сборка с подписью обновлений (`make app`),
-   архив `DalyWave.app.tar.gz` с `.sig` и образ `.dmg` уходят в R2 по ссылке от сервера, выпуск
-   регистрируется (`apps/shell/scripts/release.ts`). Другой сервер — `SERVER=http://localhost:8400`.
-   Что уйдёт, без сервера: `bun apps/shell/scripts/release.ts --dry-run`.
-3. Windows: `gh workflow run "Приложения" -f publish=true -f notes="Что нового"` (или Actions →
-   «Приложения» → Run workflow с флажком «Выпустить на сервер обновлений») — CI собирает установщик и
-   выпускает его так же. На теге (`--ref v0.2.0`) CI сверяет тег с версией в `Cargo.toml` и кладёт
-   сборки в черновик релиза GitHub. macOS CI выпускает, только если в секретах есть сертификат
-   Developer ID, иначе — шаг 2. Сам тег `v0.2.0` (`make release` ставит его после коммита версии)
-   «Приложения» не запускает — только сборку образов сервера (`.github/workflows/images.yml`).
-4. Stream Deck: `make release-streamdeck NOTES="…"` — плагин той же версии (`apps/streamdeck`,
-   `bun run pack`) уходит как платформа `streamdeck/universal`, без подписи; на сайте — карточка
-   «Stream Deck». `make release` делает это сам после Mac.
-5. Sentry: `make release-sentry`, когда в Actions позеленеют «Образы» — выпуск `dalywave@<версия>`,
-   карты кода сайта, таблица имён Android и символы Apple: ошибки покажут строку исходника. Нужен
-   вход `sentry auth login` на этом Mac.
-
-Установщик выпуска (`.dmg`; на Windows — тот же `-setup.exe`) люди скачивают с сайта: меню
-аккаунта → «Приложения для компьютера» (`/api/downloads`, только вошедшим с ролью). Выпуск без
-`.dmg` обновляет приложения, а на сайте остаётся прежняя версия.
-
-Повторный выпуск той же версии заменяет прежний. Снять выпуск — удалить строку `app_releases` на
-сервере: приложения, ещё не поставившие его, перестанут его предлагать.
-
-**Токен выпусков** — `DALYWAVE_RELEASE_TOKEN`, один на сервер и конвейер; ключа R2 конвейеру не нужно.
-Завести один раз (значение не печатается):
-
-```sh
-# на сервере, из папки с compose:
-echo "DALYWAVE_RELEASE_TOKEN=$(openssl rand -hex 32)" >> .env && chmod 600 .env && docker compose up -d api
-# то же значение — в связку ключей Mac и в GitHub
-security add-generic-password -s dalywave-release-token -a "$USER" -w   # спросит значение
-```
-
-В GitHub — секрет `DALYWAVE_RELEASE_TOKEN` (Settings → Secrets → Actions) рядом с
-`TAURI_SIGNING_PRIVATE_KEY` и `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+**Выложить на один сервер в обход GitHub** — `bun apps/shell/scripts/release.ts --server <адрес>` с токеном
+`DALYWAVE_RELEASE_TOKEN` (тот же, что в `.env` сервера, не короче 32 символов). Повторный выпуск той же версии заменяет прежний.
 
 ## Статус в Discord
 

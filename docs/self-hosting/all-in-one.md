@@ -79,6 +79,9 @@ docker rm -f dalywave
 Then run the same `docker run` again. The database is upgraded on start and can't go back to an older
 version, so copy a fresh backup off the machine first.
 
+The apps need nothing from you: the server takes new versions for Mac, Windows and Android from the GitHub
+release within an hour and the apps people already have update themselves. `DALYWAVE_APPS_REPO=off` turns this off.
+
 ## Backups
 
 The database is dumped to `/data/backups` ten minutes after the start and then once a day, the last 14
