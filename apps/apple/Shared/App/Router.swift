@@ -38,7 +38,7 @@ enum PlayerPane: Hashable { case cover, lyrics, queue, about }
 
 /// Окна поверх экранов.
 enum Sheet: Identifiable, Hashable {
-    case tv(String), devices, waveSettings, addToPlaylist([Track]), queue, sleep, credits(Track), newPlaylist, newFolder, share(URL), people(PlaylistSummary), buildSet(PlaylistSummary), recognize, invite, jam, why(Track), report(Track), story(Track), link(String)
+    case tv(String), devices, waveSettings, addToPlaylist([Track]), queue, sleep, credits(Track), newPlaylist, newFolder, share(URL), people(PlaylistSummary), buildSet(PlaylistSummary), recognize, invite, jam, why(Track), report(Track), problem, story(Track), link(String)
     var id: Int { hashValue }
 }
 

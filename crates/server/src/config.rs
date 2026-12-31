@@ -78,6 +78,8 @@ pub struct Config {
     pub yandex_music: YandexMusicConfig,
     /// Приложения из выпусков GitHub.
     pub apps: AppsConfig,
+    /// Sentry для сообщений о проблемах (`DALYWAVE_PROBLEMS_DSN`). `None` — их видит только администратор.
+    pub problems: Option<crate::problems::Dsn>,
     /// Сведения о музыке: чарт России, MusicBrainz, Wikidata, Википедия
     pub info: InfoConfig,
     /// Токен конвейера выпусков (`make release-mac`, CI): загрузка сборки и регистрация выпуска
@@ -700,6 +702,9 @@ fn list(value: Option<String>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Проект Sentry для «Сообщить о проблеме». Пусто — проекта ещё нет, сообщения остаются администратору
+const PROBLEMS_DSN: &str = "";
+
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {
         let keys: Vec<String> = env::vars_os()
@@ -837,6 +842,11 @@ impl Config {
             ..AppsConfig::default()
         };
 
+        let problems = match var("PROBLEMS_DSN").as_deref().unwrap_or(PROBLEMS_DSN) {
+            "" | "off" => None,
+            dsn => Some(crate::problems::Dsn::parse(dsn).context("DALYWAVE_PROBLEMS_DSN")?),
+        };
+
         let identity = IdentityConfig {
             name: var("SERVER_NAME")
                 .map(|n| n.chars().take(63).collect())
@@ -956,6 +966,7 @@ impl Config {
             lrclib,
             yandex_music,
             apps,
+            problems,
             info: InfoConfig {
                 musickit: parse_musickit(&var),
                 ..InfoConfig::default()

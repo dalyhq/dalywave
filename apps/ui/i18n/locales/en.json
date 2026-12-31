@@ -571,6 +571,7 @@
       "health": "Health",
       "backups": "Backups",
       "releases": "Releases",
+      "problems": "Problems",
       "search": "Search"
     },
     "failed": "Didn't load",
@@ -1876,6 +1877,16 @@
         "offText": "The link will stop working. You can get a new one any time.",
         "failed": "Didn’t work — try again"
       },
+      "Problem": {
+        "title": "Report a problem",
+        "what": "What happened",
+        "hint": "What you were doing and what went wrong",
+        "toDevelopers": "The administrator and the developers will see this. The version is added automatically. We remove names, addresses and track titles, but it’s better to leave them out.",
+        "toAdmin": "The server administrator will see this.",
+        "send": "Send",
+        "sent": "Thanks, your report was sent",
+        "failed": "Couldn’t send — try again"
+      },
       "Screensaver": {
         "group": "Screen saver",
         "title": "DalyWave screen saver",
@@ -2438,6 +2449,7 @@
           "title": "Needs attention",
           "none": "All good",
           "disputed": "Disputed recordings: {n} — pick what to download",
+          "reports": "Problem reports: {n}",
           "waiting": "Waiting for access: {n}",
           "nobody": "No one to download: downloader offline, {n} queued",
           "fetcher": "Server downloader not responding",
@@ -2616,6 +2628,7 @@
           "recording_reacquire": "Recording re-downloading",
           "recording_reported": "Wrong recording reported",
           "clip_chosen": "Video chosen by hand",
+          "problem_resolved": "Problem resolved",
           "source_check": "Download test",
           "device_created": "New device"
         },
@@ -2636,6 +2649,20 @@
             "retry": "search again"
           }
         }
+      },
+      "problems": {
+        "title": "Problems",
+        "all": "All",
+        "open": "Open",
+        "filter": "Which to show",
+        "none": "No problems",
+        "noneText": "What people write in Settings → Report a problem appears here.",
+        "sent": "sent to the developers",
+        "waiting": "will be sent soon",
+        "issue": "On GitHub",
+        "resolve": "Resolve",
+        "resolved": "resolved",
+        "failed": "Something went wrong — try again"
       },
       "reco": {
         "title": "Recommendations",
@@ -3860,13 +3887,13 @@
     },
     "privacy": {
       "title": "Privacy",
-      "updated": "Updated November 13, 2026",
+      "updated": "Updated December 31, 2026",
       "lead": "DalyWave is a music service that a person or their administrator runs on their own server. The DalyWave apps for iPhone, iPad, Apple TV, Mac and Windows are clients of such a server: they show and play music from the server whose address you chose.",
       "sections": [
         {
           "title": "Where data is stored",
           "paragraphs": [
-            "Everything described below is stored only on the DalyWave server you connected to, by its owner. The app developer has no access to other people’s servers and receives no data from them.",
+            "Everything described below is stored only on the DalyWave server you connected to, by its owner. The app developer has no access to other people’s servers and receives no data from them, except the problem reports you send yourself.",
             "If you use someone else’s server (for example, a friend’s), ask its owner how they store data and make backups."
           ]
         },
@@ -3891,7 +3918,8 @@
           "title": "Outside services",
           "paragraphs": [
             "The server may query open music catalogs (MusicBrainz, Wikidata, Wikipedia, LRCLIB) for artwork, artist information and lyrics — without any data about you. The server owner may enable other sources; that is their setting.",
-            "Signing in with an outside service (OpenID Connect) follows that service’s terms. Push notifications are delivered by Apple (APNs) or the browser. The “Listening to DalyWave” status in Discord on a computer appears only if you turned it on."
+            "Signing in with an outside service (OpenID Connect) follows that service’s terms. Push notifications are delivered by Apple (APNs) or the browser. The “Listening to DalyWave” status in Discord on a computer appears only if you turned it on.",
+            "“Report a problem” sends your text to the server administrator. Unless the administrator has turned it off, the developers get, through the Sentry service, the same text with names, addresses and track titles removed, the app version, the kind of device and the screen — without your account or the server address."
           ]
         },
         {

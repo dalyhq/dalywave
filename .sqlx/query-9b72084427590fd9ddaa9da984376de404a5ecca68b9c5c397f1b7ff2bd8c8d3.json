@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT title AS \"title!\" FROM tracks WHERE title <> '' AND strpos(lower($1), lower(title)) > 0\n           UNION SELECT title FROM albums WHERE title <> '' AND strpos(lower($1), lower(title)) > 0\n           UNION SELECT title FROM playlists WHERE title <> '' AND strpos(lower($1), lower(title)) > 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9b72084427590fd9ddaa9da984376de404a5ecca68b9c5c397f1b7ff2bd8c8d3"
+}

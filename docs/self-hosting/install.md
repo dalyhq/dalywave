@@ -166,6 +166,10 @@ The other models and programs in the image and their licenses: `/usr/share/doc/d
 How the music folder is read (tags, covers, formats, renames): [music.md](music.md). Storing server
 files in S3 (Cloudflare R2, MinIO) instead of the `data` volume: [storage.md](storage.md).
 
+### Problem reports
+
+People can use “Report a problem” in Settings → About. You see the messages in the admin panel under Problems. If the server has a Sentry project address (`DALYWAVE_PROBLEMS_DSN`), they also go there straight from your server, with names, addresses and titles removed. Put your own project there, or `off` to keep everything on the server.
+
 ## Updating
 
 ```sh

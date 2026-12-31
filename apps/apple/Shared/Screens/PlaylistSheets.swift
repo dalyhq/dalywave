@@ -38,6 +38,7 @@ private struct Sheets: ViewModifier {
                 case .why(let x): WhySheet(track: x)
                 case .recognize: RecognizeSheet()
                 case .report(let x): ReportSheet(track: x)
+                case .problem: ProblemSheet()
                 case .story(let x): StorySheet(track: x)
                 case .link(let url): LinkSheet(url: url)
                 case .sleep: SleepSheet()

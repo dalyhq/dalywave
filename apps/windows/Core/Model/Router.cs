@@ -40,7 +40,7 @@ public enum PlayerPane { Lyrics, Queue, About }
 public abstract record Sheet {
     public sealed record Devices : Sheet; public sealed record WaveSettings : Sheet; public sealed record AddToPlaylist(Arr<Track> Tracks) : Sheet; public sealed record Sleep : Sheet; public sealed record Credits(Track Track) : Sheet;
     public sealed record NewPlaylist : Sheet; public sealed record NewFolder : Sheet; public sealed record People(PlaylistSummary Playlist) : Sheet; public sealed record BuildSet(PlaylistSummary Playlist) : Sheet; public sealed record Recognize : Sheet;
-    public sealed record Invite : Sheet; public sealed record Jam : Sheet; public sealed record Why(Track Track) : Sheet; public sealed record Report(Track Track) : Sheet; public sealed record Story(Track Track) : Sheet; public sealed record Link(string Url) : Sheet;
+    public sealed record Invite : Sheet; public sealed record Jam : Sheet; public sealed record Why(Track Track) : Sheet; public sealed record Report(Track Track) : Sheet; public sealed record Problem : Sheet; public sealed record Story(Track Track) : Sheet; public sealed record Link(string Url) : Sheet;
     public sealed record Rename(PlaylistFolder Folder) : Sheet; public sealed record Equalizer : Sheet; public sealed record Tv(string Code) : Sheet;
 }
 

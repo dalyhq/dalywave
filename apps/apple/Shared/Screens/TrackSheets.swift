@@ -79,6 +79,39 @@ struct ReportSheet: View {
     }
 }
 
+/// «Сообщить о проблеме»: старый сервер и демо такого не умеют — строки в «О приложении» нет.
+struct ProblemSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var busy = false
+    private let key = "components.settings.Problem."
+    var body: some View {
+        SheetPage(title: t(key + "title")) {
+            TextField(t(key + "hint"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.onest(16)).lineLimit(5...10).padding(16).background(Ink.fill2, in: .rect(cornerRadius: 18)).accessibilityLabel(t(key + "what"))
+            Text(t(key + (app.me?.problems == .developers ? "toDevelopers" : "toAdmin"))).font(.caption2).foregroundStyle(Ink.text3)
+            Button(t(key + "send"), action: send).buttonStyle(.solid).disabled(text.trimmed.isEmpty || busy)
+        }
+    }
+    private func send() {
+        busy = true
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        #if os(macOS)
+        let system = "macOS \(v.majorVersion).\(v.minorVersion)"
+        #else
+        let system = "iOS \(v.majorVersion).\(v.minorVersion)"
+        #endif
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        Task {
+            do {
+                try await app.core.run("POST", "/api/problems", ["text": .string(String(text.trimmed.prefix(2000))), "app": .string(version), "system": .string(system)])
+                dismiss()
+                app.show(key + "sent", icon: "check")
+            } catch { app.show(key + "failed", error: true); busy = false }
+        }
+    }
+}
+
 struct SleepSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss

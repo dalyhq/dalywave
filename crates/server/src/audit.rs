@@ -56,6 +56,9 @@ pub const TASTE_RESET: &str = "taste.reset";
 /// Слушатель отметил основной файл записи как «Неверная запись»
 pub const RECORDING_REPORTED: &str = "recording.reported";
 
+/// Сообщение о проблеме разобрано
+pub const PROBLEM_RESOLVED: &str = "problem.resolved";
+
 /// Клип трека выбран администратором: ролик, ссылка, «без клипа», «заново», «оставить»
 pub const CLIP_CHOSEN: &str = "clip.chosen";
 

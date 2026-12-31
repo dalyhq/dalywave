@@ -45,6 +45,7 @@ object_store = { version = "0.14", default-features = false, features = ["aws"] 
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "api-24"] }
 p256 = { version = "0.14", features = ["ecdsa", "ecdh"] }
 # http2 — APNs принимает только HTTP/2
+regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "http2"] }
 # Подписи id_token провайдеров OIDC: RS256/PS256, ES256/ES384, EdDSA (уже есть в сборке через rustls)
 ring = "0.17"

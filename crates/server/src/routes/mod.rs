@@ -33,6 +33,7 @@ pub mod playlist_folders;
 pub mod playlist_set;
 pub mod playlists;
 pub mod presaves;
+pub mod problems;
 pub mod queue;
 pub mod reco;
 pub mod recognize;
@@ -107,6 +108,7 @@ pub fn router(state: AppState) -> Router {
         .merge(admin_library::routes())
         .merge(rewind::admin_routes())
         .merge(video::admin_routes())
+        .merge(problems::admin_routes())
         .route_layer(from_fn_with_state(state.clone(), need(Permission::Admin)));
     let catalog = catalog::routes()
         .merge(wave::catalog_routes())
@@ -114,6 +116,7 @@ pub fn router(state: AppState) -> Router {
         .merge(share::routes())
         .merge(info::routes())
         .merge(downloads::routes())
+        .merge(problems::routes())
         .route_layer(from_fn_with_state(state.clone(), require_access));
     let library = library::routes()
         .merge(playlists::routes())

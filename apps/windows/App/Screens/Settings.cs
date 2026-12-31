@@ -181,7 +181,8 @@ static class SettingsScreens {
         var app = App.Now.Model;
         return Column(0, FormFact(L(P + "version"), Places.Version), FormFact(L(P + "server"), app.Server.Host), app.Config is { } c ? FormFact($"{c.Name} · {L(P + "version").ToLower(Culture)}", c.Version) : null, FormRow(L("pages.server.change"), app.LeaveServer),
             // Что нажимали и что играло: без ссылок и ключей, сам никуда не уходит
-            FormRow(L(P + "journal"), () => Reveal(Path.Combine(Places.Logs, "DalyWave.log")), arrow: false, trailing: Sign(Ic.log, 18, Ink.Text3)).Margin(top: 24), FormRow(L(P + "privacy"), () => app.Browse(app.Url("/privacy")), arrow: false, trailing: Sign(Ic.@out, 16, Ink.Text3)));
+            FormRow(L(P + "journal"), () => Reveal(Path.Combine(Places.Logs, "DalyWave.log")), arrow: false, trailing: Sign(Ic.log, 18, Ink.Text3)).Margin(top: 24), app.Me?.Problems == null ? null : FormRow(L("components.settings.Problem.title"), () => app.Router.Sheet = new Sheet.Problem(), arrow: false),
+            FormRow(L(P + "privacy"), () => app.Browse(app.Url("/privacy")), arrow: false, trailing: Sign(Ic.@out, 16, Ink.Text3)));
     });
 
     /// <summary>Этот ПК: обновление, автозапуск и службы, которые ведёт ядро</summary>

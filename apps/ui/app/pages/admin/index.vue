@@ -62,6 +62,7 @@ async function resume(l: Lane) {
 const problems = computed<Problem[]>(() => {
   const out: Problem[] = []
   if (counts.value.disputed) out.push({ key: 'disputed', icon: 'ph:scales', tone: 'warn', text: t('problem.disputed', { n: counts.value.disputed }), action: t('problem.review'), to: '/admin/disputed' })
+  if (counts.value.problems) out.push({ key: 'reports', icon: 'ph:bug', tone: 'warn', text: t('problem.reports', { n: counts.value.problems }), action: t('problem.review'), to: '/admin/problems' })
   if (counts.value.waiting) out.push({ key: 'waiting', icon: 'ph:user-plus', tone: 'warn', text: t('problem.waiting', { n: counts.value.waiting }), action: t('problem.open'), to: '/admin/users?view=waiting' })
   if (sources.value && !online.value && !sources.value.server.enabled && queuedDownloads.value) {
     out.push({ key: 'nobody', icon: 'ph:plugs', tone: 'bad', text: t('problem.nobody', { n: formatNumber(queuedDownloads.value, lang.value) }), action: t('problem.sources'), to: '/admin/sources' })

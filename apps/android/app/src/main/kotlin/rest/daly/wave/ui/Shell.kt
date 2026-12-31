@@ -265,6 +265,7 @@ object Dock {
     is Sheet.Credits -> CreditsSheet(s.track)
     is Sheet.Why -> WhySheet(s.track)
     is Sheet.Report -> ReportSheet(s.track)
+    Sheet.Problem -> ProblemSheet()
     is Sheet.Story -> StorySheet(s.track)
     is Sheet.People -> PeopleSheet(s.playlist)
     is Sheet.BuildSet -> BuildSetSheet(s.playlist)

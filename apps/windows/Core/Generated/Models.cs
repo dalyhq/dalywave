@@ -1887,6 +1887,7 @@ public sealed record Me {
     public bool? Demo { get; init; }
     public Device? Device { get; init; }
     public Arr<Permission> Permissions { get; init; } = [];
+    public ProblemReaders? Problems { get; init; }
     public Arr<Role> Roles { get; init; } = [];
     public string SessionId { get; init; } = "";
     public required User User { get; init; }
@@ -1959,6 +1960,18 @@ public sealed record NewPlaylist {
 public sealed record NewPlaylistFolder {
     public Arr<string>? PlaylistIds { get; init; }
     public string Title { get; init; } = "";
+}
+
+/// <summary>`POST /api/problems`.</summary>
+public sealed record NewProblem {
+    /// <summary>Версия приложения; у сайта она та же, что у сервера.</summary>
+    public string? App { get; init; }
+    /// <summary>Вид экрана, а не адрес: `player`, `album`, `settings`.</summary>
+    public string? Screen { get; init; }
+    /// <summary>Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам.</summary>
+    public string? System { get; init; }
+    /// <summary>До 2000 знаков.</summary>
+    public string Text { get; init; } = "";
 }
 
 /// <summary>Новое сочетание — в конец ряда.</summary>
@@ -2418,6 +2431,15 @@ public enum PrivateSessionMode {
     [Word("off")] Off,
     [Word("hours6")] Hours6,
     [Word("until_off")] UntilOff,
+}
+
+/// <summary>Кто прочтёт сообщение.</summary>
+[JsonConverter(typeof(Wire<ProblemReaders>))]
+public enum ProblemReaders {
+    /// <summary>Значение, которого это приложение ещё не знает</summary>
+    Unknown,
+    [Word("server")] Server,
+    [Word("developers")] Developers,
 }
 
 /// <summary>Канал доставки push.</summary>

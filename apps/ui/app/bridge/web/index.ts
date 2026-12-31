@@ -788,6 +788,8 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
 
     party: createParty(http),
 
+    reportProblem: problem => done(api.POST('/api/problems', { body: problem })),
+
     admin: {
       health: () => unwrap(api.GET('/api/healthz')),
       overview: () => unwrap(api.GET('/api/admin/overview')),
@@ -824,6 +826,8 @@ export function createWebBridge(opts: WebBridgeOptions = {}): Bridge {
       resolve: (id, req) => unwrap(api.POST('/api/admin/acquisitions/{id}/resolve', { params: { path: { id } }, body: req })),
       preview: trackId => unwrap(api.GET('/api/admin/tracks/{id}/preview', { params: { path: { id: trackId } } })),
       clipReports: () => unwrap(api.GET('/api/admin/clips/reports')),
+      problems: (all = false) => unwrap(api.GET('/api/admin/problems', { params: { query: { all } } })),
+      resolveProblem: id => done(api.POST('/api/admin/problems/{id}/resolve', { params: { path: { id } } })),
       sources: () => unwrap(api.GET('/api/admin/sources')),
       checkDownload: trackId => unwrap(api.POST('/api/admin/sources/check', { body: { trackId } })),
       createDownloader: name => unwrap(api.POST('/api/admin/downloaders', { body: { name } })),

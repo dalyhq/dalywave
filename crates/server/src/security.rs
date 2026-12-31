@@ -202,6 +202,7 @@ mod tests {
             yandex_music: Default::default(),
             apps: Default::default(),
             info: Default::default(),
+            problems: None,
             release_token: None,
             push: Default::default(),
         }

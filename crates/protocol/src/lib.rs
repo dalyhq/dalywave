@@ -58,6 +58,7 @@ pub mod lyrics;
 pub mod notifications;
 pub mod offline;
 pub mod overlay;
+pub mod problems;
 pub mod realtime;
 pub mod reco;
 pub mod recognize;

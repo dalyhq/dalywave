@@ -8,7 +8,7 @@ const { counts, refresh } = useAdminCounts()
 // Кнопки окна приложения — как в основной оболочке: «светофор» над колонкой разделов, на Windows — полоса
 const { win, titlebar, titlebarStyle } = useTitlebar()
 
-interface NavItem { to: string, key: string, icon: string, count?: 'disputed' | 'waiting', needs?: 'downloader' }
+interface NavItem { to: string, key: string, icon: string, count?: 'disputed' | 'waiting' | 'problems', needs?: 'downloader' }
 // Разделы по задачам: люди, музыка, система
 const ALL_GROUPS: { key: string, title?: string, items: NavItem[] }[] = [
   { key: 'top', items: [
@@ -34,6 +34,7 @@ const ALL_GROUPS: { key: string, title?: string, items: NavItem[] }[] = [
     { to: '/admin/storage', key: 'storage', icon: 'ph:hard-drives' },
     { to: '/admin/backups', key: 'backups', icon: 'ph:database' },
     { to: '/admin/releases', key: 'releases', icon: 'ph:package' },
+    { to: '/admin/problems', key: 'problems', icon: 'ph:bug', count: 'problems' },
     { to: '/admin/log', key: 'log', icon: 'ph:scroll' },
     { to: '/admin/settings', key: 'settings', icon: 'ph:sliders-horizontal' },
   ] },

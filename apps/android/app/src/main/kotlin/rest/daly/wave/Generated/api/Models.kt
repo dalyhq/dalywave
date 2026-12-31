@@ -1784,6 +1784,7 @@ enum class LyricsKind(override val raw: String) : Raw {
     val demo: Boolean? = null,
     val device: Device? = null,
     val permissions: List<Permission> = emptyList(),
+    val problems: ProblemReaders? = null,
     val roles: List<Role> = emptyList(),
     val sessionId: String = "",
     val user: User,
@@ -1857,6 +1858,18 @@ enum class NetworkKind(override val raw: String) : Raw {
 @Serializable data class NewPlaylistFolder(
     val playlistIds: List<String>? = null,
     val title: String = "",
+)
+
+/** `POST /api/problems`. */
+@Serializable data class NewProblem(
+    /** Версия приложения; у сайта она та же, что у сервера. */
+    val app: String? = null,
+    /** Вид экрана, а не адрес: `player`, `album`, `settings`. */
+    val screen: String? = null,
+    /** Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам. */
+    val system: String? = null,
+    /** До 2000 знаков. */
+    val text: String = "",
 )
 
 /** Новое сочетание — в конец ряда. */
@@ -2280,6 +2293,13 @@ enum class PlaylistSort(override val raw: String) : Raw {
 enum class PrivateSessionMode(override val raw: String) : Raw {
     Off("off"), Hours6("hours6"), UntilOff("until_off"), Unknown("unknown");
     object S : RawSerializer<PrivateSessionMode>("PrivateSessionMode", entries, Unknown)
+}
+
+/** Кто прочтёт сообщение. */
+@Serializable(with = ProblemReaders.S::class)
+enum class ProblemReaders(override val raw: String) : Raw {
+    Server("server"), Developers("developers"), Unknown("unknown");
+    object S : RawSerializer<ProblemReaders>("ProblemReaders", entries, Unknown)
 }
 
 /** Канал доставки push. */

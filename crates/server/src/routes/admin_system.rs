@@ -100,6 +100,7 @@ const KNOWN: &[(&str, SettingsSection, bool)] = &[
     ("MUSICKIT_STOREFRONT", S::Integrations, false),
     ("RELEASE_TOKEN", S::Integrations, true),
     ("APPS_REPO", S::Integrations, false),
+    ("PROBLEMS_DSN", S::Integrations, false),
 ];
 
 /// Секрет по имени: ключи, пароли, токены, адрес базы (в нём пароль).

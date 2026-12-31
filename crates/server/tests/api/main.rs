@@ -45,6 +45,7 @@ mod password;
 mod playlist_set;
 mod playlists;
 mod presaves;
+mod problems;
 mod providers;
 mod quality;
 mod realtime;

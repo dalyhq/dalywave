@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import rest.daly.wave.BuildConfig
 import rest.daly.wave.api.*
 import rest.daly.wave.app.*
 import rest.daly.wave.core.*
@@ -78,6 +79,25 @@ import kotlin.math.roundToInt
             app.core.scope.launchOr({ busy = false; app.show(key + if ((it as? CoreError)?.status == 409) "notReady" else "failed", error = true) }) {
                 app.core.run("POST", "/api/tracks/${track.id}/wrong-recording", obj("reason" to reason, "comment" to comment.trim().take(500).ifEmpty { null }))
                 app.router.sheet = null; app.show(key + "thanks")
+            }
+        }
+    }
+}
+
+/** «Сообщить о проблеме»: старый сервер и демо такого не умеют — строки в «О приложении» нет. */
+@Composable fun ProblemSheet() {
+    var text by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val key = "components.settings.Problem."
+    SheetTitle(t(key + "title"))
+    Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp)) {
+        Field(text, t(key + "hint"), lines = 8) { text = it }
+        Note(t(key + if (app.me?.problems == ProblemReaders.Developers) "toDevelopers" else "toAdmin"), lines = 6)
+        SolidButton(t(key + "send"), enabled = text.isNotBlank(), busy = busy) {
+            busy = true
+            app.core.scope.launchOr({ busy = false; app.show(key + "failed", error = true) }) {
+                app.core.run("POST", "/api/problems", obj("text" to text.trim().take(2000), "app" to BuildConfig.VERSION_NAME, "system" to "Android ${android.os.Build.VERSION.RELEASE}"))
+                app.router.sheet = null; app.show(key + "sent")
             }
         }
     }

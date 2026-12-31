@@ -43,6 +43,7 @@ pub mod openapi;
 pub mod overlay;
 pub mod party;
 pub mod presave;
+pub mod problems;
 pub mod ratelimit;
 pub mod realtime;
 pub mod reco;

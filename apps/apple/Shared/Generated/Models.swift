@@ -4415,15 +4415,17 @@ struct Me: Codable, Hashable, Sendable {
     var demo: Bool?
     var device: Device?
     var permissions: [Permission]
+    var problems: ProblemReaders?
     var roles: [Role]
     var sessionId: String
     var user: User
     var via: AuthVia
 
-    init(demo: Bool? = nil, device: Device? = nil, permissions: [Permission] = [], roles: [Role] = [], sessionId: String = "", user: User, via: AuthVia = .unknown) {
+    init(demo: Bool? = nil, device: Device? = nil, permissions: [Permission] = [], problems: ProblemReaders? = nil, roles: [Role] = [], sessionId: String = "", user: User, via: AuthVia = .unknown) {
         self.demo = demo
         self.device = device
         self.permissions = permissions
+        self.problems = problems
         self.roles = roles
         self.sessionId = sessionId
         self.user = user
@@ -4435,6 +4437,7 @@ struct Me: Codable, Hashable, Sendable {
         demo = try c.decodeIfPresent(Bool.self, forKey: "demo")
         device = try c.decodeIfPresent(Device.self, forKey: "device")
         permissions = try c.decodeIfPresent([Permission].self, forKey: "permissions") ?? []
+        problems = try c.decodeIfPresent(ProblemReaders.self, forKey: "problems")
         roles = try c.decodeIfPresent([Role].self, forKey: "roles") ?? []
         sessionId = try c.decodeIfPresent(String.self, forKey: "sessionId") ?? ""
         user = try c.decode(User.self, forKey: "user")
@@ -4616,6 +4619,33 @@ struct NewPlaylistFolder: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: Key.self)
         playlistIds = try c.decodeIfPresent([String].self, forKey: "playlistIds")
         title = try c.decodeIfPresent(String.self, forKey: "title") ?? ""
+    }
+}
+
+/// `POST /api/problems`.
+struct NewProblem: Codable, Hashable, Sendable {
+    /// Версия приложения; у сайта она та же, что у сервера.
+    var app: String?
+    /// Вид экрана, а не адрес: `player`, `album`, `settings`.
+    var screen: String?
+    /// Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам.
+    var system: String?
+    /// До 2000 знаков.
+    var text: String
+
+    init(app: String? = nil, screen: String? = nil, system: String? = nil, text: String = "") {
+        self.app = app
+        self.screen = screen
+        self.system = system
+        self.text = text
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        app = try c.decodeIfPresent(String.self, forKey: "app")
+        screen = try c.decodeIfPresent(String.self, forKey: "screen")
+        system = try c.decodeIfPresent(String.self, forKey: "system")
+        text = try c.decodeIfPresent(String.self, forKey: "text") ?? ""
     }
 }
 
@@ -5660,6 +5690,18 @@ enum PrivateSessionMode: String, Codable, Hashable, Sendable, CaseIterable {
     case off = "off"
     case hours6 = "hours6"
     case untilOff = "until_off"
+    /// Значение, которого это приложение ещё не знает.
+    case unknown
+
+    init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
+
+/// Кто прочтёт сообщение.
+enum ProblemReaders: String, Codable, Hashable, Sendable, CaseIterable {
+    case server = "server"
+    case developers = "developers"
     /// Значение, которого это приложение ещё не знает.
     case unknown
 

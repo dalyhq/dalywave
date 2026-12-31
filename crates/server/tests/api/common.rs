@@ -84,6 +84,7 @@ pub fn config() -> Config {
             repo: None,
             ..AppsConfig::default()
         },
+        problems: None,
         release_token: None,
         // push — без каналов: тесты уведомлений ставят свои поддельные APNs и службу Web Push
         push: Default::default(),

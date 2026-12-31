@@ -10,9 +10,9 @@ use crate::routes::{
     accounts, acquisitions, admin, admin_catalog, admin_library, admin_system, admin_users,
     analysis, auth, browser, catalog, collab, connect, describe, downloads, embed, events, export,
     fetcher, friends, home, images, imports, info, jam, library, lyrics, notifications, offline,
-    overlay, playlist_folders, playlist_set, playlists, presaves, queue, reco, recognize, rewind,
-    settings, share, sources, story, stream, sync, system, taste, tv, updates, versions, video,
-    wave, wave_presets, ws,
+    overlay, playlist_folders, playlist_set, playlists, presaves, problems, queue, reco, recognize,
+    rewind, settings, share, sources, story, stream, sync, system, taste, tv, updates, versions,
+    video, wave, wave_presets, ws,
 };
 
 #[derive(OpenApi)]
@@ -171,6 +171,9 @@ use crate::routes::{
         presaves::upcoming,
         presaves::presave,
         presaves::cancel,
+        problems::tell,
+        problems::list,
+        problems::resolve,
         story::story_audio,
         story::story_video,
         playlists::list,

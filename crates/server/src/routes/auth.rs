@@ -43,6 +43,7 @@ use crate::{
     extract::{Json, Path, Query},
     friends,
     oidc::{Oidc, OidcError},
+    problems,
     routes::browser,
     session::{self, Method, NewSession, SESSION_COOKIE},
     state::{AppState, ClientIp},
@@ -185,6 +186,7 @@ pub(crate) fn me_for(st: &AppState, user: &UserRow, via: AuthVia, session_id: Uu
     let roles = auth::effective_roles(user.roles(), demo);
     Me {
         user: user.public(),
+        problems: problems::readers(st, &roles, demo),
         permissions: permissions(&roles),
         roles,
         via,
@@ -915,6 +917,7 @@ pub async fn me(State(st): State<AppState>, principal: Principal) -> AppResult<J
     };
     Ok(Json(Me {
         permissions: principal.permissions(),
+        problems: problems::readers(&st, &principal.roles, principal.demo),
         user: principal.user,
         roles: principal.roles,
         via: principal.via,

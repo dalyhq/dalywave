@@ -41,13 +41,14 @@ export const AUDIO_COLOR: Record<AudioStatus, string> = {
 
 /** Счётчики в навигации: спорные записи и люди, ждущие доступа. Общие для раскладки и страниц */
 export function useAdminCounts() {
-  const counts = useState('admin-counts', () => ({ disputed: 0, waiting: 0 }))
+  const counts = useState('admin-counts', () => ({ disputed: 0, waiting: 0, problems: 0 }))
   const bridge = useBridge()
   async function refresh() {
-    const [overview, users, clips] = await Promise.allSettled([bridge.admin.overview(), bridge.admin.users(), bridge.admin.clipReports()])
+    const [overview, users, clips, problems] = await Promise.allSettled([bridge.admin.overview(), bridge.admin.users(), bridge.admin.clipReports(), bridge.admin.problems()])
     // «Спорные» — записи и клипы, которые слушатели скрыли у себя
     const clipCount = clips.status === 'fulfilled' ? clips.value.items.length : 0
     if (overview.status === 'fulfilled') counts.value.disputed = (overview.value.recordingsByStatus.find(s => s.status === 'disputed')?.count ?? 0) + clipCount
+    if (problems.status === 'fulfilled') counts.value.problems = problems.value.items.length
     if (users.status === 'fulfilled') counts.value.waiting = users.value.items.filter(u => !u.roles.length && !u.disabled).length
   }
   return { counts, refresh }

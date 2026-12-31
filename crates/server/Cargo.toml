@@ -42,6 +42,7 @@ notify.workspace = true
 object_store.workspace = true
 ort.workspace = true
 p256.workspace = true
+regex.workspace = true
 reqwest.workspace = true
 ring.workspace = true
 semver.workspace = true

@@ -4,6 +4,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 pub use crate::UnknownName;
+use crate::problems::ProblemReaders;
 
 /// Роль в DalyWave. Роли совмещаются; человек без ролей видит экран «ждём доступа».
 #[derive(
@@ -330,6 +331,9 @@ pub struct Me {
     /// Общий аккаунт публичного демо: пароль, логин, входы, удаление аккаунта и админка закрыты.
     #[serde(default)]
     pub demo: bool,
+    /// «Сообщить о проблеме»: кто прочтёт. `null` — сообщать нельзя (демо, человек без ролей).
+    #[serde(default)]
+    pub problems: Option<ProblemReaders>,
 }
 
 /// Начало входа приложения через системный браузер. Параметры — в духе OAuth (snake_case).

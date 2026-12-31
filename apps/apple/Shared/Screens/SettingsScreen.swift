@@ -517,6 +517,7 @@ private struct AboutSettings: View {
                 ShareLink(item: Core.journal) { Text(t("pages.settings.journal")) }.foregroundStyle(Ink.text1)
                 #endif
             }
+            if app.me?.problems != nil { Section { Button(t("components.settings.Problem.title")) { app.router.sheet = .problem }.foregroundStyle(Ink.text1) } }
             if let url = app.url("/privacy") { Section { Link(t("pages.settings.privacy"), destination: url).foregroundStyle(Ink.text1) } }
         }
         .settingsForm(t("pages.settings.about"))

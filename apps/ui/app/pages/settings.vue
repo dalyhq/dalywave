@@ -322,6 +322,7 @@ const language = computed({
         <span class="value">{{ t('serverChange') }}</span>
         <Icon name="ph:caret-right" class="set__chev" aria-hidden="true" />
       </SettingsRow>
+      <SettingsProblem />
       <SettingsRow as="button" :title="t('privacy')" @click="navigateTo('/privacy')">
         <Icon name="ph:caret-right" class="set__chev" aria-hidden="true" />
       </SettingsRow>

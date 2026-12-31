@@ -383,6 +383,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_get_admin_problems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/problems/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolve_post_admin_problems_id_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reco": {
         parameters: {
             query?: never;
@@ -3113,6 +3145,22 @@ export interface paths {
         get?: never;
         put: operations["set_visibility"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tell"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7114,6 +7162,7 @@ export interface components {
             demo?: boolean;
             device: components["schemas"]["Device"] | null;
             permissions: components["schemas"]["Permission"][];
+            problems?: components["schemas"]["ProblemReaders"] | null;
             roles: components["schemas"]["Role"][];
             /** Format: uuid */
             sessionId: string;
@@ -7320,6 +7369,17 @@ export interface components {
         NewPlaylistFolder: {
             playlistIds?: string[];
             title: string;
+        };
+        /** @description `POST /api/problems`. */
+        NewProblem: {
+            /** @description Версия приложения; у сайта она та же, что у сервера. */
+            app?: string | null;
+            /** @description Вид экрана, а не адрес: `player`, `album`, `settings`. */
+            screen?: string | null;
+            /** @description Система приложения: `iOS 27.2`. У сайта сервер определяет браузер сам. */
+            system?: string | null;
+            /** @description До 2000 знаков. */
+            text: string;
         };
         /** @description Новый свой аккаунт от админа. */
         NewUser: {
@@ -7829,6 +7889,45 @@ export interface components {
          * @enum {string}
          */
         PrivateSessionMode: "off" | "hours6" | "until_off";
+        /** @description Сообщение в админке. */
+        Problem: {
+            app: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Что уходит разработчикам. */
+            outgoing: string;
+            platform: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            screen: string | null;
+            /**
+             * Format: date-time
+             * @description Когда ушло разработчикам.
+             */
+            sentAt: string | null;
+            server: string;
+            system: string | null;
+            /** @description Как написал человек. */
+            text: string;
+            /** Format: uuid */
+            userId: string;
+            userName: string;
+            /** @description Ещё уйдёт само. */
+            waiting: boolean;
+        };
+        /** @description `GET /api/admin/problems`: сначала открытые, новые первыми, не больше 200. */
+        ProblemList: {
+            items: components["schemas"]["Problem"][];
+            /** @description Где завести issue руками: `владелец/имя`. `null` — GitHub на сервере выключен. */
+            repository: string | null;
+        };
+        /**
+         * @description Кто прочтёт сообщение.
+         * @enum {string}
+         */
+        ProblemReaders: "server" | "developers";
         /** @description Подключённый провайдер OIDC. */
         ProviderInfo: {
             /** @description Claim ролей или групп; `null` — провайдер не выдаёт админов. */
@@ -11435,6 +11534,77 @@ export interface operations {
             };
             /** @description Нет права admin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_get_admin_problems: {
+        parameters: {
+            query?: {
+                /** @description И решённые тоже. */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сообщения о проблемах: открытые, с `all=true` — и решённые */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemList"];
+                };
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    resolve_post_admin_problems_id_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description id сообщения */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Решено; повтор ничего не меняет */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Нет права admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Нет такого сообщения */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19244,6 +19414,55 @@ export interface operations {
             };
             /** @description Нет такого плейлиста */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProblem"];
+            };
+        };
+        responses: {
+            /** @description Принято: увидит администратор, а разработчикам уйдёт текст без личного */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Текст пустой или длиннее 2000 знаков */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Демо-аккаунт (`demo_account`) или человек без ролей */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Больше трёх сообщений в минуту */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

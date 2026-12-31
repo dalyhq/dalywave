@@ -79,6 +79,7 @@ sealed interface Sheet {
     data class Credits(val track: Track) : Sheet
     data class Why(val track: Track) : Sheet
     data class Report(val track: Track) : Sheet
+    data object Problem : Sheet
     data class Story(val track: Track) : Sheet
     data class Menu(val track: Track, val inPlayer: Boolean = false, val listen: Boolean = false, val remove: (() -> Unit)? = null, val extra: @androidx.compose.runtime.Composable () -> Unit = {}) : Sheet
     /** Меню чего угодно ещё: альбома, плейлиста, сортировки. */

@@ -29,7 +29,7 @@ import type {
   WaveExplain,
   FriendList, FriendProfile, FriendRequestResult, InviteLink, PeopleList, PersonCard, Privacy, PrivacyPatch, PlaylistInvite,
   DescribeBrief, DescribePreview, DescribedPlaylist, SaveDescribed,
-  AlbumMotion, TrackClip, ClipView, ClipChoice, ClipReportList,
+  AlbumMotion, TrackClip, ClipView, ClipChoice, ClipReportList, NewProblem, ProblemList,
   AppDownloads,
   ConnectDevicePatch, ConnectDevices,
 } from '~/api/types'
@@ -1021,6 +1021,9 @@ export interface Bridge {
 
   party: PartyBridge
 
+  /** «Сообщить о проблеме»: увидит администратор, а разработчикам уйдёт текст без личного */
+  reportProblem(problem: NewProblem): Promise<void>
+
   admin: {
     health(): Promise<Health>
     overview(): Promise<AdminOverview>
@@ -1068,6 +1071,9 @@ export interface Bridge {
     preview(trackId: string): Promise<TrackPreview>
     /** Треки, где слушатели скрыли клип: для «Спорных» */
     clipReports(): Promise<ClipReportList>
+    /** Сообщения о проблемах: открытые, с `all` — и решённые */
+    problems(all?: boolean): Promise<ProblemList>
+    resolveProblem(id: string): Promise<void>
     sources(): Promise<Sources>
     checkDownload(trackId?: string): Promise<AdminAcquisition>
     createDownloader(name: string): Promise<DownloaderToken>

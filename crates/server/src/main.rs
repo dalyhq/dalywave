@@ -1,7 +1,7 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::Context;
-use dalywave_server::{AppState, Config, boot, friends, realtime};
+use dalywave_server::{AppState, Config, boot, friends, problems, realtime};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -72,6 +72,7 @@ async fn main() -> anyhow::Result<()> {
     let listener_task = realtime::spawn_listener(state.db.clone(), Arc::clone(&state.hub));
     // Общие друзья: кто на связи, узнаёт о новом запросе, не открывая страницы
     friends::spawn_rounds(state.clone());
+    problems::spawn(state.clone());
 
     let listener = TcpListener::bind(state.config.listen)
         .await

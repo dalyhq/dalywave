@@ -80,7 +80,7 @@ const KNOWN = new Set([
   'auth.sign_in', 'auth.sign_in_failed', 'auth.sign_in_denied', 'auth.logout', 'auth.app_code_reused', 'user.created', 'user.roles_changed',
   'user.disabled', 'user.enabled', 'session.revoked', 'job.retried', 'job.cancelled', 'lane.changed', 'downloader.created', 'downloader.revoked',
   'acquisition.resolved', 'reco.settings_changed', 'reco.run', 'settings.changed', 'recording.reacquire', 'source.check', 'device.created',
-  'recording.reported', 'clip.chosen',
+  'recording.reported', 'clip.chosen', 'problem.resolved',
 ])
 const kindLabel = (k: string) => (KNOWN.has(k) ? t(`kind.${k.replace('.', '_')}`) : k)
 const BAD = new Set(['auth.sign_in_failed', 'auth.sign_in_denied', 'auth.app_code_reused'])

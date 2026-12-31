@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT n AS \"n!\" FROM users u,\n             LATERAL unnest(string_to_array(u.name, ' ') || ARRAY[u.name, u.username]) n\n           WHERE n <> ''",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8a8fdcc6bf382cf619aa0e4f7629dafc0889ffaaeb1c7c81e9eb2bbe244ac5d1"
+}
