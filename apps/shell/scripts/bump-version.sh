@@ -37,6 +37,8 @@ sed -i '' "/^\[workspace.package\]/,/^\[/s/^version = \".*\"/version = \"$versio
 # Cargo.lock корня и оболочки — без сети и без обновления зависимостей
 (cd ../.. && { cargo metadata --format-version 1 --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null; })
 cargo metadata --format-version 1 --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null
+# Общий крейт с этой версией записан и в Cargo.lock нативных приложений
+(cd ../../crates/client && { cargo metadata --format-version 1 --offline >/dev/null 2>&1 || cargo metadata --format-version 1 >/dev/null; })
 
 echo "Версия приложения: $current → $version"
 echo "Дальше — docs/releasing.md"

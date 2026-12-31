@@ -8,7 +8,7 @@ plugins {
 }
 
 val repo: File = rootDir.resolve("../..")
-val version = "0.3.0"
+val version = "0.3.1"
 val sdk = System.getenv("ANDROID_HOME") ?: "${System.getProperty("user.home")}/Library/Android/sdk"
 
 /** Слова и шейдер волны — те же файлы, что у сайта. */
