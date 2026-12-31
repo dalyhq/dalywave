@@ -1,7 +1,7 @@
 {
   "id": "dalywave",
   "name": "DalyWave",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "DalyWave is a self-hosted music server for your own music folder: a mood-aware radio, DJ-style transitions, playlists and apps for the web, iPhone, iPad, Apple TV, macOS and Windows.",
   "logo": "dalywave.svg",
   "links": {
