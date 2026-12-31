@@ -461,6 +461,8 @@ pub struct ServerSettings {
     pub utc_offset_min: i16,
     /// Клипы вместо обложки.
     pub clips: crate::admin_settings::ClipSettings,
+    /// Сообщения о проблемах уходят и разработчикам; `false` — у всех остаются на сервере.
+    pub problems_to_developers: bool,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -475,6 +477,8 @@ pub struct ServerSettingsPatch {
     pub utc_offset_min: Option<i16>,
     #[serde(default)]
     pub clips: Option<crate::admin_settings::ClipSettingsPatch>,
+    #[serde(default)]
+    pub problems_to_developers: Option<bool>,
 }
 
 // ───────────── Своя музыка ─────────────

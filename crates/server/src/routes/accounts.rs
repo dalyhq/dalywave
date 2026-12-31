@@ -141,7 +141,7 @@ async fn finish(
         private,
         jar,
         Json(SignInResult {
-            me: Some(me_for(st, user, AuthVia::Local, session_id)),
+            me: Some(me_for(st, user, AuthVia::Local, session_id).await?),
             redirect: None,
         }),
     ))

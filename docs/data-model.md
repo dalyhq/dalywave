@@ -158,7 +158,7 @@ SQL-эталон — `docs/data-model.sql` (проверен на PostgreSQL 18.
 - «Умное перемешивание» — `POST /api/tracks/suggest`: похожее по звучанию на центр списка (до 500 треков), не из него и не из `exclude`, не больше двух у артиста; показы пишутся с `surface = 'similar'` и `reason.smartShuffle`.
 - `recording_reports` — жалобы слушателя «Неверная запись» на основной файл записи: причина (`wrong_song`, `wrong_version`, `bad_quality`, `cut`), комментарий, файл и видео YouTube, спорная запись (`dispute_id` — строка `acquisitions` со статусом `disputed` и текстом жалобы в `error`, кандидаты и выбор — от скачивания, которое принесло файл) и новое скачивание (`acquisition_id`, полоса «Сейчас»). Новое скачивание исключает видео всех жалоб на запись (`excludeVideoIds`) и заменяет основной файл, даже если прежний «лучше» (`AcquirePayload.replace`); пока оно идёт, запись играет прежний файл.
 
-- `problems` — «Сообщить о проблеме» (`…31000100_problems.sql`): `text` — как написал человек, видит только администратор; `outgoing` — без личного, уходит в Sentry; `send_at` и `tries` — очередь повторов, `sent_at` — ушло, `resolved_at` — разобрано.
+- `problems` — «Сообщить о проблеме» (`…31000100_problems.sql`): `text` — как написал человек, видит только администратор; `outgoing` — без личного, уходит в Sentry; `send_at` и `tries` — очередь повторов, `sent_at` — ушло, `resolved_at` — разобрано. Отправку выключают `user_settings.share_problems` (себе) и `server_settings.problems_to_developers` (всем).
 
 ## Настройки слушателя, папки плейлистов, качество звука (`…12000110_settings.sql`, `…111_playlist_folders.sql`, `…112_audio_renditions.sql`)
 

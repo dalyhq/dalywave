@@ -702,8 +702,8 @@ fn list(value: Option<String>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Проект Sentry для «Сообщить о проблеме». Пусто — проекта ещё нет, сообщения остаются администратору
-const PROBLEMS_DSN: &str = "";
+/// Проект Sentry для «Сообщить о проблеме». Адрес открытый: по нему можно только прислать. Завалят спамом — заменить
+const PROBLEMS_DSN: &str = "https://28a6b4ed1b4f23ee89faa60521021bf9@o4507549996220416.ingest.de.sentry.io/4512693894185040";
 
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {

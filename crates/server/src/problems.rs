@@ -188,15 +188,27 @@ pub async fn outgoing(db: &PgPool, text: &str) -> sqlx::Result<String> {
 }
 
 /// Кто прочтёт сообщение этого человека. Демо открыто всему интернету — оттуда не принимаем.
-pub fn readers(st: &AppState, roles: &[Role], demo: bool) -> Option<ProblemReaders> {
+pub async fn readers(
+    st: &AppState,
+    roles: &[Role],
+    demo: bool,
+) -> Result<Option<ProblemReaders>, sqlx::Error> {
     if demo || roles.is_empty() {
-        return None;
+        return Ok(None);
     }
-    Some(if st.config.problems.is_some() {
+    Ok(Some(if leaves(st).await? {
         ProblemReaders::Developers
     } else {
         ProblemReaders::Server
-    })
+    }))
+}
+
+/// Есть куда отправлять, и администратор это не выключил.
+pub async fn leaves(st: &AppState) -> Result<bool, sqlx::Error> {
+    Ok(st.config.problems.is_some()
+        && sqlx::query_scalar!("SELECT problems_to_developers FROM server_settings WHERE id")
+            .fetch_one(&st.db)
+            .await?)
 }
 
 #[derive(Debug)]
@@ -311,6 +323,15 @@ pub async fn send(st: &AppState) -> anyhow::Result<()> {
         return Ok(());
     };
     loop {
+        // Отправку выключили — ждавшее не уйдёт и тогда, когда её включат снова
+        sqlx::query!(
+            "UPDATE problems SET send_at = NULL
+             WHERE send_at IS NOT NULL
+               AND (EXISTS (SELECT 1 FROM server_settings WHERE id AND NOT problems_to_developers)
+                    OR user_id IN (SELECT user_id FROM user_settings WHERE NOT share_problems))"
+        )
+        .execute(&st.db)
+        .await?;
         // Следующую попытку назначаем до отправки: оборвётся сервер — сообщение не застрянет и не уйдёт дважды разом
         let next = sqlx::query!(
             "UPDATE problems SET tries = tries + 1,

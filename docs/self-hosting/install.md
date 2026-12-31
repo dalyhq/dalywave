@@ -168,7 +168,7 @@ files in S3 (Cloudflare R2, MinIO) instead of the `data` volume: [storage.md](st
 
 ### Problem reports
 
-People can use “Report a problem” in Settings → About. You see the messages in the admin panel under Problems. If the server has a Sentry project address (`DALYWAVE_PROBLEMS_DSN`), they also go there straight from your server, with names, addresses and titles removed. Put your own project there, or `off` to keep everything on the server.
+People can use “Report a problem” in Settings → About. You see the messages in the admin panel under Problems. If the server has a Sentry project address (`DALYWAVE_PROBLEMS_DSN`), they also go there straight from your server, with names, addresses and titles removed. Put your own project there, or `off` to keep everything on the server. The same switch for the whole server is in the admin settings under General, and each person has their own in Settings → About.
 
 ## Updating
 

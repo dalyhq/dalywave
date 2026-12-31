@@ -8412,17 +8412,20 @@ struct SyncSettings: Codable, Hashable, Sendable {
     var qualityCellular: CellularQuality
     var qualityDownload: DownloadQuality
     var qualityWifi: WifiQuality
+    /// «Сообщить о проблеме» уходит и разработчикам, а не только администратору.
+    var shareProblems: Bool?
     /// `null` — ни разу не меняли (всё по умолчанию).
     var updatedAt: String?
     var rev: Int
 
-    init(handoff: HandoffMode? = nil, hideExplicit: Bool = false, playlistSort: PlaylistSort = .unknown, qualityCellular: CellularQuality = .unknown, qualityDownload: DownloadQuality = .unknown, qualityWifi: WifiQuality = .unknown, updatedAt: String? = nil, rev: Int = 0) {
+    init(handoff: HandoffMode? = nil, hideExplicit: Bool = false, playlistSort: PlaylistSort = .unknown, qualityCellular: CellularQuality = .unknown, qualityDownload: DownloadQuality = .unknown, qualityWifi: WifiQuality = .unknown, shareProblems: Bool? = nil, updatedAt: String? = nil, rev: Int = 0) {
         self.handoff = handoff
         self.hideExplicit = hideExplicit
         self.playlistSort = playlistSort
         self.qualityCellular = qualityCellular
         self.qualityDownload = qualityDownload
         self.qualityWifi = qualityWifi
+        self.shareProblems = shareProblems
         self.updatedAt = updatedAt
         self.rev = rev
     }
@@ -8435,6 +8438,7 @@ struct SyncSettings: Codable, Hashable, Sendable {
         qualityCellular = try c.decodeIfPresent(CellularQuality.self, forKey: "qualityCellular") ?? .unknown
         qualityDownload = try c.decodeIfPresent(DownloadQuality.self, forKey: "qualityDownload") ?? .unknown
         qualityWifi = try c.decodeIfPresent(WifiQuality.self, forKey: "qualityWifi") ?? .unknown
+        shareProblems = try c.decodeIfPresent(Bool.self, forKey: "shareProblems")
         updatedAt = try c.decodeIfPresent(String.self, forKey: "updatedAt")
         rev = try c.decodeIfPresent(Int.self, forKey: "rev") ?? 0
     }
@@ -9562,16 +9566,19 @@ struct UserSettings: Codable, Hashable, Sendable {
     var qualityCellular: CellularQuality
     var qualityDownload: DownloadQuality
     var qualityWifi: WifiQuality
+    /// «Сообщить о проблеме» уходит и разработчикам, а не только администратору.
+    var shareProblems: Bool?
     /// `null` — ни разу не меняли (всё по умолчанию).
     var updatedAt: String?
 
-    init(handoff: HandoffMode? = nil, hideExplicit: Bool = false, playlistSort: PlaylistSort = .unknown, qualityCellular: CellularQuality = .unknown, qualityDownload: DownloadQuality = .unknown, qualityWifi: WifiQuality = .unknown, updatedAt: String? = nil) {
+    init(handoff: HandoffMode? = nil, hideExplicit: Bool = false, playlistSort: PlaylistSort = .unknown, qualityCellular: CellularQuality = .unknown, qualityDownload: DownloadQuality = .unknown, qualityWifi: WifiQuality = .unknown, shareProblems: Bool? = nil, updatedAt: String? = nil) {
         self.handoff = handoff
         self.hideExplicit = hideExplicit
         self.playlistSort = playlistSort
         self.qualityCellular = qualityCellular
         self.qualityDownload = qualityDownload
         self.qualityWifi = qualityWifi
+        self.shareProblems = shareProblems
         self.updatedAt = updatedAt
     }
 
@@ -9583,6 +9590,7 @@ struct UserSettings: Codable, Hashable, Sendable {
         qualityCellular = try c.decodeIfPresent(CellularQuality.self, forKey: "qualityCellular") ?? .unknown
         qualityDownload = try c.decodeIfPresent(DownloadQuality.self, forKey: "qualityDownload") ?? .unknown
         qualityWifi = try c.decodeIfPresent(WifiQuality.self, forKey: "qualityWifi") ?? .unknown
+        shareProblems = try c.decodeIfPresent(Bool.self, forKey: "shareProblems")
         updatedAt = try c.decodeIfPresent(String.self, forKey: "updatedAt")
     }
 }
@@ -9595,14 +9603,16 @@ struct UserSettingsPatch: Codable, Hashable, Sendable {
     var qualityCellular: CellularQuality?
     var qualityDownload: DownloadQuality?
     var qualityWifi: WifiQuality?
+    var shareProblems: Bool?
 
-    init(handoff: HandoffMode? = nil, hideExplicit: Bool? = nil, playlistSort: PlaylistSort? = nil, qualityCellular: CellularQuality? = nil, qualityDownload: DownloadQuality? = nil, qualityWifi: WifiQuality? = nil) {
+    init(handoff: HandoffMode? = nil, hideExplicit: Bool? = nil, playlistSort: PlaylistSort? = nil, qualityCellular: CellularQuality? = nil, qualityDownload: DownloadQuality? = nil, qualityWifi: WifiQuality? = nil, shareProblems: Bool? = nil) {
         self.handoff = handoff
         self.hideExplicit = hideExplicit
         self.playlistSort = playlistSort
         self.qualityCellular = qualityCellular
         self.qualityDownload = qualityDownload
         self.qualityWifi = qualityWifi
+        self.shareProblems = shareProblems
     }
 
     init(from decoder: any Decoder) throws {
@@ -9613,6 +9623,7 @@ struct UserSettingsPatch: Codable, Hashable, Sendable {
         qualityCellular = try c.decodeIfPresent(CellularQuality.self, forKey: "qualityCellular")
         qualityDownload = try c.decodeIfPresent(DownloadQuality.self, forKey: "qualityDownload")
         qualityWifi = try c.decodeIfPresent(WifiQuality.self, forKey: "qualityWifi")
+        shareProblems = try c.decodeIfPresent(Bool.self, forKey: "shareProblems")
     }
 }
 

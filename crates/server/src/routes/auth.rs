@@ -181,19 +181,24 @@ fn user_agent(headers: &HeaderMap) -> Option<&str> {
         .and_then(|v| v.to_str().ok())
 }
 
-pub(crate) fn me_for(st: &AppState, user: &UserRow, via: AuthVia, session_id: Uuid) -> Me {
+pub(crate) async fn me_for(
+    st: &AppState,
+    user: &UserRow,
+    via: AuthVia,
+    session_id: Uuid,
+) -> AppResult<Me> {
     let demo = st.config.is_demo(user.username.as_deref());
     let roles = auth::effective_roles(user.roles(), demo);
-    Me {
+    Ok(Me {
         user: user.public(),
-        problems: problems::readers(st, &roles, demo),
+        problems: problems::readers(st, &roles, demo).await?,
         permissions: permissions(&roles),
         roles,
         via,
         session_id,
         device: None,
         demo,
-    }
+    })
 }
 
 fn provider_view(p: &Oidc) -> OidcProvider {
@@ -857,7 +862,7 @@ pub async fn password_login(
         open_web_session(&st, jar, &headers, ip, owner.id, Method::Password).await?;
     Ok((
         jar,
-        Json(me_for(&st, &owner, AuthVia::Password, session_id)),
+        Json(me_for(&st, &owner, AuthVia::Password, session_id).await?),
     ))
 }
 
@@ -917,7 +922,7 @@ pub async fn me(State(st): State<AppState>, principal: Principal) -> AppResult<J
     };
     Ok(Json(Me {
         permissions: principal.permissions(),
-        problems: problems::readers(&st, &principal.roles, principal.demo),
+        problems: problems::readers(&st, &principal.roles, principal.demo).await?,
         user: principal.user,
         roles: principal.roles,
         via: principal.via,

@@ -11,6 +11,8 @@ const open = ref(false)
 const text = ref('')
 const busy = ref(false)
 const readers = computed(() => auth.me?.problems ?? null)
+const account = useAccountSettings()
+const share = computed({ get: () => account.settings.shareProblems !== false, set: v => void account.update({ shareProblems: v }) })
 
 async function send() {
   if (!text.value.trim() || busy.value) return
@@ -35,10 +37,13 @@ async function send() {
   <SettingsRow v-if="readers" as="button" :title="t('title')" @click="open = true">
     <Icon name="ph:caret-right" class="pb__chev" aria-hidden="true" />
   </SettingsRow>
+  <SettingsRow v-if="readers === 'developers'" :title="t('share')" :description="t('shareNote')">
+    <UiSwitch v-model="share" :label="t('share')" hide-label />
+  </SettingsRow>
   <UiModal v-model:open="open" :title="t('title')" :width="440">
     <form class="pb" @submit.prevent="send">
       <textarea v-model="text" class="pb__text" rows="5" maxlength="2000" autofocus :placeholder="t('hint')" :aria-label="t('what')" />
-      <p class="pb__note">{{ t(readers === 'developers' ? 'toDevelopers' : 'toAdmin') }}</p>
+      <p class="pb__note">{{ t(readers === 'developers' && share ? 'toDevelopers' : 'toAdmin') }}</p>
       <UiButton type="submit" variant="primary" size="lg" block :loading="busy" :disabled="!text.trim()">{{ t('send') }}</UiButton>
     </form>
   </UiModal>

@@ -9,6 +9,7 @@ const DEFAULTS: UserSettings = {
   qualityDownload: 'high',
   playlistSort: 'recent',
   handoff: 'suggest',
+  shareProblems: true,
   updatedAt: null,
 }
 

@@ -3558,6 +3558,8 @@ public sealed record SyncSettings {
     public CellularQuality QualityCellular { get; init; }
     public DownloadQuality QualityDownload { get; init; }
     public WifiQuality QualityWifi { get; init; }
+    /// <summary>«Сообщить о проблеме» уходит и разработчикам, а не только администратору.</summary>
+    public bool? ShareProblems { get; init; }
     /// <summary>`null` — ни разу не меняли (всё по умолчанию).</summary>
     public string? UpdatedAt { get; init; }
     public long Rev { get; init; }
@@ -4001,6 +4003,8 @@ public sealed record UserSettings {
     public CellularQuality QualityCellular { get; init; }
     public DownloadQuality QualityDownload { get; init; }
     public WifiQuality QualityWifi { get; init; }
+    /// <summary>«Сообщить о проблеме» уходит и разработчикам, а не только администратору.</summary>
+    public bool? ShareProblems { get; init; }
     /// <summary>`null` — ни разу не меняли (всё по умолчанию).</summary>
     public string? UpdatedAt { get; init; }
 }
@@ -4013,6 +4017,7 @@ public sealed record UserSettingsPatch {
     public CellularQuality? QualityCellular { get; init; }
     public DownloadQuality? QualityDownload { get; init; }
     public WifiQuality? QualityWifi { get; init; }
+    public bool? ShareProblems { get; init; }
 }
 
 /// <summary>Исполнитель, у которого человек выбрал не оригинал.</summary>

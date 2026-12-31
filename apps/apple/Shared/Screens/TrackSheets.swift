@@ -89,7 +89,7 @@ struct ProblemSheet: View {
     var body: some View {
         SheetPage(title: t(key + "title")) {
             TextField(t(key + "hint"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.onest(16)).lineLimit(5...10).padding(16).background(Ink.fill2, in: .rect(cornerRadius: 18)).accessibilityLabel(t(key + "what"))
-            Text(t(key + (app.me?.problems == .developers ? "toDevelopers" : "toAdmin"))).font(.caption2).foregroundStyle(Ink.text3)
+            Text(t(key + (app.me?.problems == .developers && app.account?.shareProblems != false ? "toDevelopers" : "toAdmin"))).font(.caption2).foregroundStyle(Ink.text3)
             Button(t(key + "send"), action: send).buttonStyle(.solid).disabled(text.trimmed.isEmpty || busy)
         }
     }

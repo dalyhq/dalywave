@@ -94,7 +94,7 @@ static partial class Dialogs {
             } catch (CoreError) { app.Show(key + "failed", error: true); }
             busy.Value = false;
         }
-        return Column(18, Field(text, L(key + "what"), L(key + "hint"), limit: 2000, lines: 5, focus: true), Txt(L(key + (app.Me?.Problems == ProblemReaders.Developers ? "toDevelopers" : "toAdmin")), 13, color: Ink.Text3), Solid(L(key + "send"), Send).Wait(() => busy.Value).When(() => text.Value.Trim().Length > 0));
+        return Column(18, Field(text, L(key + "what"), L(key + "hint"), limit: 2000, lines: 5, focus: true), Txt(L(key + (app.Me?.Problems == ProblemReaders.Developers && app.Account?.ShareProblems != false ? "toDevelopers" : "toAdmin")), 13, color: Ink.Text3), Solid(L(key + "send"), Send).Wait(() => busy.Value).When(() => text.Value.Trim().Length > 0));
     }, 480);
     /// <summary>Строка выбора: у выбранной галочка справа</summary>
     public static Flex Chosen(string name, Func<bool> on, Action run, string? sub = null) {

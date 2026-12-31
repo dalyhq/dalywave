@@ -2,7 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use axum::{Router, extract::State, http::StatusCode, routing::post};
+use axum::{
+    Router,
+    extract::State,
+    http::{Method, StatusCode},
+    routing::post,
+};
 use dalywave_server::problems::Dsn;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -184,4 +189,50 @@ async fn a_refusal_is_final_and_a_flood_is_stopped(db: PgPool) {
         tell(&app, "Четыре", &listener).await,
         StatusCode::TOO_MANY_REQUESTS
     );
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn a_person_or_the_admin_turns_sending_off(db: PgPool) {
+    let (receiver, url) = Receiver::start(&[StatusCode::SERVICE_UNAVAILABLE]).await;
+    let app = TestApp::with(db, |c| c.problems = Some(Dsn::parse(&url).unwrap())).await;
+    let listener = app.listener("vera").await;
+    let (_, admin) = app.admin("boss").await;
+
+    // Человек выключил у себя: видит только администратор
+    let off = json!({ "shareProblems": false });
+    let res = app
+        .call(Method::PATCH, "/api/settings", Some(off), &listener)
+        .await;
+    assert_eq!(res.body["shareProblems"], false);
+    tell(&app, "Только администратору", &listener).await;
+    let res = app.get("/api/admin/problems", &admin).await;
+    assert_eq!(res.body["items"][0]["waiting"], false);
+
+    let on = json!({ "shareProblems": true });
+    app.call(Method::PATCH, "/api/settings", Some(on), &listener)
+        .await;
+    tell(&app, "Ждёт отправки", &listener).await;
+    assert_eq!(receiver.wait(1).await.len(), 1);
+
+    // Администратор выключил всем: ждавшее уже не уйдёт, даже если включить снова
+    let off = json!({ "problemsToDevelopers": false });
+    let res = app
+        .call(Method::PATCH, "/api/admin/settings", Some(off), &admin)
+        .await;
+    assert_eq!(res.body["problemsToDevelopers"], false);
+    let me = app.get("/api/auth/me", &listener).await;
+    assert_eq!(me.body["problems"], "server");
+    sqlx::query("UPDATE problems SET send_at = now() WHERE send_at IS NOT NULL")
+        .execute(&app.state.db)
+        .await
+        .unwrap();
+    dalywave_server::problems::send(&app.state).await.unwrap();
+    let on = json!({ "problemsToDevelopers": true });
+    app.call(Method::PATCH, "/api/admin/settings", Some(on), &admin)
+        .await;
+    dalywave_server::problems::send(&app.state).await.unwrap();
+    let res = app.get("/api/admin/problems", &admin).await;
+    let items = res.body["items"].as_array().unwrap();
+    assert!(items.iter().all(|p| p["waiting"] == false));
+    assert_eq!(receiver.got().len(), 1);
 }

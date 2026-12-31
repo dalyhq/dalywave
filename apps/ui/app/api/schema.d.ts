@@ -8975,6 +8975,8 @@ export interface components {
             clips: components["schemas"]["ClipSettings"];
             /** @description Что докачивать по новой подписке, если человек не выбрал сам. */
             followPolicy: components["schemas"]["DownloadPolicy"];
+            /** @description Сообщения о проблемах уходят и разработчикам; `false` — у всех остаются на сервере. */
+            problemsToDevelopers: boolean;
             /** Format: date-time */
             updatedAt: string;
             /**
@@ -8987,6 +8989,7 @@ export interface components {
         ServerSettingsPatch: {
             clips?: components["schemas"]["ClipSettingsPatch"] | null;
             followPolicy?: components["schemas"]["DownloadPolicy"] | null;
+            problemsToDevelopers?: boolean | null;
             /**
              * Format: int32
              * @description −720…840.
@@ -10297,6 +10300,8 @@ export interface components {
             qualityCellular: components["schemas"]["CellularQuality"];
             qualityDownload: components["schemas"]["DownloadQuality"];
             qualityWifi: components["schemas"]["WifiQuality"];
+            /** @description «Сообщить о проблеме» уходит и разработчикам, а не только администратору. */
+            shareProblems?: boolean;
             /**
              * Format: date-time
              * @description `null` — ни разу не меняли (всё по умолчанию).
@@ -10311,6 +10316,7 @@ export interface components {
             qualityCellular?: components["schemas"]["CellularQuality"] | null;
             qualityDownload?: components["schemas"]["DownloadQuality"] | null;
             qualityWifi?: components["schemas"]["WifiQuality"] | null;
+            shareProblems?: boolean | null;
         };
         /** @description Статистика человека. Топы — без приватных сессий. */
         UserStats: {

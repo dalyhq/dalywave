@@ -70,7 +70,7 @@ pub enum HandoffMode {
 
 names!(HandoffMode { Off => "off", Suggest => "suggest", Auto => "auto" });
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UserSettings {
     /// «Без нецензурного»: explicit-треки не играют в волне, миксах и автопродолжении, в списках — серым;
@@ -83,9 +83,31 @@ pub struct UserSettings {
     /// Подхват музыки на другом устройстве (`connect.signal` → `connect.handoff`).
     #[serde(default)]
     pub handoff: HandoffMode,
+    /// «Сообщить о проблеме» уходит и разработчикам, а не только администратору.
+    #[serde(default = "yes")]
+    pub share_problems: bool,
     /// `null` — ни разу не меняли (всё по умолчанию).
     #[schema(required = true)]
     pub updated_at: Option<DateTime<Utc>>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Default for UserSettings {
+    fn default() -> Self {
+        Self {
+            hide_explicit: false,
+            quality_wifi: WifiQuality::default(),
+            quality_cellular: CellularQuality::default(),
+            quality_download: DownloadQuality::default(),
+            playlist_sort: PlaylistSort::default(),
+            handoff: HandoffMode::default(),
+            share_problems: true,
+            updated_at: None,
+        }
+    }
 }
 
 /// Изменить часть настроек; не названные поля остаются как были.
@@ -104,6 +126,8 @@ pub struct UserSettingsPatch {
     pub playlist_sort: Option<PlaylistSort>,
     #[serde(default)]
     pub handoff: Option<HandoffMode>,
+    #[serde(default)]
+    pub share_problems: Option<bool>,
 }
 
 /// Настройки в синхронизации приложений: одна строка, `rev` — как у строк медиатеки.
@@ -128,6 +152,7 @@ mod tests {
         assert_eq!(s.quality_download.as_str(), "high");
         assert_eq!(s.playlist_sort.as_str(), "recent");
         assert_eq!(s.handoff.as_str(), "suggest");
+        assert!(s.share_problems);
         let json = serde_json::to_value(&s).unwrap();
         assert_eq!(json["qualityCellular"], "normal");
         assert_eq!(json["playlistSort"], "recent");

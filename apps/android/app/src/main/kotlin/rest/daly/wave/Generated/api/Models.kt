@@ -3462,6 +3462,8 @@ enum class SyncEntity(override val raw: String) : Raw {
     val qualityCellular: CellularQuality = CellularQuality.Unknown,
     val qualityDownload: DownloadQuality = DownloadQuality.Unknown,
     val qualityWifi: WifiQuality = WifiQuality.Unknown,
+    /** «Сообщить о проблеме» уходит и разработчикам, а не только администратору. */
+    val shareProblems: Boolean? = null,
     /** `null` — ни разу не меняли (всё по умолчанию). */
     val updatedAt: String? = null,
     val rev: Long = 0L,
@@ -3943,6 +3945,8 @@ sealed interface TvToken {
     val qualityCellular: CellularQuality = CellularQuality.Unknown,
     val qualityDownload: DownloadQuality = DownloadQuality.Unknown,
     val qualityWifi: WifiQuality = WifiQuality.Unknown,
+    /** «Сообщить о проблеме» уходит и разработчикам, а не только администратору. */
+    val shareProblems: Boolean? = null,
     /** `null` — ни разу не меняли (всё по умолчанию). */
     val updatedAt: String? = null,
 )
@@ -3955,6 +3959,7 @@ sealed interface TvToken {
     val qualityCellular: CellularQuality? = null,
     val qualityDownload: DownloadQuality? = null,
     val qualityWifi: WifiQuality? = null,
+    val shareProblems: Boolean? = null,
 )
 
 /** Исполнитель, у которого человек выбрал не оригинал. */

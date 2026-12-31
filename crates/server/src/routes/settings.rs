@@ -30,7 +30,7 @@ pub fn routes() -> Router<AppState> {
 pub async fn of(db: impl PgExecutor<'_>, user: Uuid) -> Result<UserSettings, sqlx::Error> {
     let row = sqlx::query!(
         "SELECT hide_explicit, quality_wifi, quality_cellular, quality_download, playlist_sort, handoff,
-                updated_at
+                share_problems, updated_at
          FROM user_settings WHERE user_id = $1",
         user,
     )
@@ -48,6 +48,7 @@ pub async fn of(db: impl PgExecutor<'_>, user: Uuid) -> Result<UserSettings, sql
             quality_download: r.quality_download.parse().unwrap_or(DownloadQuality::High),
             playlist_sort: r.playlist_sort.parse().unwrap_or(PlaylistSort::Recent),
             handoff: r.handoff.parse().unwrap_or_default(),
+            share_problems: r.share_problems,
             updated_at: Some(r.updated_at),
         },
     })
@@ -99,6 +100,7 @@ pub async fn update(
              quality_download = COALESCE($5, quality_download),
              playlist_sort = COALESCE($6, playlist_sort),
              handoff = COALESCE($7, handoff),
+             share_problems = COALESCE($8, share_problems),
              updated_at = now()
          WHERE user_id = $1",
         user,
@@ -108,6 +110,7 @@ pub async fn update(
         patch.quality_download.map(DownloadQuality::as_str),
         patch.playlist_sort.map(PlaylistSort::as_str),
         patch.handoff.map(HandoffMode::as_str),
+        patch.share_problems,
     )
     .execute(&mut *tx)
     .await?;

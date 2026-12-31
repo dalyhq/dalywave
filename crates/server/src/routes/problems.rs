@@ -23,6 +23,7 @@ use crate::{
     error::{AppError, AppResult, bad},
     extract::{Json, Path, Query},
     problems,
+    routes::settings,
     state::AppState,
 };
 
@@ -124,6 +125,10 @@ pub async fn tell(
         ),
         None => ("web".into(), app, browser(&headers)),
     };
+    let leaves = problems::leaves(&st).await?
+        && settings::of(&st.db, principal.user.id)
+            .await?
+            .share_problems;
     sqlx::query!(
         "INSERT INTO problems (user_id, text, outgoing, screen, platform, app, system, server, send_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9::boolean THEN now() END)",
@@ -135,7 +140,7 @@ pub async fn tell(
         app.unwrap_or_else(|| version.into()),
         system,
         version,
-        st.config.problems.is_some(),
+        leaves,
     )
     .execute(&st.db)
     .await?;

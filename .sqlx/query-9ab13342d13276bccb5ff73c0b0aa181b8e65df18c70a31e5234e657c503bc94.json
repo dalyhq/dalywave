@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.follow_policy, s.updated_at, r.utc_offset_min, r.updated_at AS reco_updated_at\n         FROM server_settings s CROSS JOIN reco_settings r\n         WHERE s.id AND r.id",
+  "query": "SELECT s.follow_policy, s.problems_to_developers, s.updated_at, r.utc_offset_min, r.updated_at AS reco_updated_at\n         FROM server_settings s CROSS JOIN reco_settings r\n         WHERE s.id AND r.id",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "problems_to_developers",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "server_settings",
+            "name": "problems_to_developers"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "updated_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "utc_offset_min",
         "type_info": "Int2",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "reco_updated_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -55,8 +66,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "d03da23da01ea29dfdd1dc50b68b0c154e5ba80d36ee25848bb94660adf68f1c"
+  "hash": "9ab13342d13276bccb5ff73c0b0aa181b8e65df18c70a31e5234e657c503bc94"
 }

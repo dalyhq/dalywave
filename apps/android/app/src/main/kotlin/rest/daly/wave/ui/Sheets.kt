@@ -92,7 +92,7 @@ import kotlin.math.roundToInt
     SheetTitle(t(key + "title"))
     Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp)) {
         Field(text, t(key + "hint"), lines = 8) { text = it }
-        Note(t(key + if (app.me?.problems == ProblemReaders.Developers) "toDevelopers" else "toAdmin"), lines = 6)
+        Note(t(key + if (app.me?.problems == ProblemReaders.Developers && app.account?.shareProblems != false) "toDevelopers" else "toAdmin"), lines = 6)
         SolidButton(t(key + "send"), enabled = text.isNotBlank(), busy = busy) {
             busy = true
             app.core.scope.launchOr({ busy = false; app.show(key + "failed", error = true) }) {

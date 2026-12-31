@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE problems SET send_at = NULL\n             WHERE send_at IS NOT NULL\n               AND (EXISTS (SELECT 1 FROM server_settings WHERE id AND NOT problems_to_developers)\n                    OR user_id IN (SELECT user_id FROM user_settings WHERE NOT share_problems))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2b8dc8390386151ca6c19e9d29b2bdf54cc0de989211cb7bcb00d263ef1eca20"
+}

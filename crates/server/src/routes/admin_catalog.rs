@@ -494,7 +494,7 @@ pub async fn imports(State(st): State<AppState>) -> AppResult<Json<AdminImportLi
 
 async fn load_settings(st: &AppState) -> AppResult<ServerSettings> {
     let row = sqlx::query!(
-        "SELECT s.follow_policy, s.updated_at, r.utc_offset_min, r.updated_at AS reco_updated_at
+        "SELECT s.follow_policy, s.problems_to_developers, s.updated_at, r.utc_offset_min, r.updated_at AS reco_updated_at
          FROM server_settings s CROSS JOIN reco_settings r
          WHERE s.id AND r.id"
     )
@@ -506,6 +506,7 @@ async fn load_settings(st: &AppState) -> AppResult<ServerSettings> {
         follow_policy: serde_json::from_value(row.follow_policy).unwrap_or_default(),
         utc_offset_min: row.utc_offset_min,
         clips,
+        problems_to_developers: row.problems_to_developers,
         updated_at: row.updated_at.max(row.reco_updated_at),
     })
 }
@@ -569,6 +570,14 @@ pub async fn update_settings(
         .execute(&mut *tx)
         .await?;
     }
+    if let Some(on) = patch.problems_to_developers {
+        sqlx::query!(
+            "UPDATE server_settings SET problems_to_developers = $1, updated_at = now() WHERE id",
+            on
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
     if let Some(clips) = &patch.clips {
         crate::video::clip_settings::update(&mut tx, clips).await?;
     }
@@ -577,7 +586,7 @@ pub async fn update_settings(
         Some(principal.user.id),
         audit::SETTINGS_CHANGED,
         None,
-        json!({ "followPolicy": policy, "utcOffsetMin": patch.utc_offset_min, "clips": patch.clips }),
+        json!({ "followPolicy": policy, "utcOffsetMin": patch.utc_offset_min, "clips": patch.clips, "problemsToDevelopers": patch.problems_to_developers }),
     )
     .await?;
     tx.commit().await?;

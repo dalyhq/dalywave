@@ -88,6 +88,22 @@ async function setOffset(v: number) {
   }
 }
 
+// ---------- Сообщения о проблемах ----------
+
+async function setProblems(on: boolean) {
+  const s = settings.value
+  if (!s) return
+  s.problemsToDevelopers = on
+  try {
+    settings.value = await bridge.admin.updateSettings({ problemsToDevelopers: on })
+    toast.show({ text: t('saved'), icon: 'ph:check' })
+  }
+  catch {
+    s.problemsToDevelopers = !on
+    toast.error(t('failed'))
+  }
+}
+
 // ---------- Полосы: скорость и расписание ----------
 
 const DOWNLOAD_LANES = ['now', 'wave', 'library', 'discography', 'discovery']
@@ -150,6 +166,11 @@ function setBound(l: Lane, which: 'from' | 'until', v: number) {
       <SettingsGroup v-if="settings" :title="t('tz.title')">
         <SettingsRow :title="t('tz.label')" :description="t('tz.hint')">
           <AdminSelect :model-value="settings.utcOffsetMin" :options="offsetOptions" :label="t('tz.label')" align="end" @update:model-value="setOffset" />
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup v-if="settings" :title="t('problems.title')">
+        <SettingsRow :title="t('problems.label')" :description="t('problems.hint')">
+          <UiSwitch :model-value="settings.problemsToDevelopers" :label="t('problems.label')" hide-label @update:model-value="setProblems" />
         </SettingsRow>
       </SettingsGroup>
       <!-- Итоги года: стиль историй и когда они открыты -->

@@ -487,6 +487,7 @@ private val TvCodeLook = VisualTransformation { s ->
         app.config?.let { Row("${it.name} · ${t("pages.settings.version").lowercase()}", it.version) }
         Row(t("pages.server.change")) { app.leaveServer() }
         if (app.me?.problems != null) Row(t("components.settings.Problem.title")) { app.router.sheet = Sheet.Problem }
+        if (app.me?.problems == ProblemReaders.Developers) Toggle(t("components.settings.Problem.share"), app.account?.shareProblems != false, t("components.settings.Problem.shareNote")) { app.setAccount("shareProblems" to it) }
         Row(t("pages.settings.privacy"), end = Ph.ArrowUpRight) { app.browse(app.url("/privacy")) }
         // Что нажимали и что играло: без ссылок и ключей, сам никуда не уходит
         val context = LocalContext.current
