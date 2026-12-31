@@ -6,6 +6,7 @@ pub mod accounts;
 pub mod acquire;
 pub mod admin_live;
 pub mod app_releases;
+pub mod app_updates;
 pub mod audit;
 pub mod auth;
 pub mod boot;

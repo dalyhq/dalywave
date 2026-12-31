@@ -7,8 +7,8 @@
 //! файла у человека — `DalyWave-0.2.0.dmg`, а не ключ из хранилища. Плагин Stream Deck — такая же
 //! «платформа» (`streamdeck`): один `.streamDeckPlugin` для Mac и Windows.
 //!
-//! На сервер ничего не выпускали или на GitHub новее — установщик берётся из выпусков проекта
-//! ([`crate::app_releases`]), и ссылка ведёт прямо на файл. Файл выпуска узнаётся по имени — тому
+//! Пока сервер не забрал новый выпуск к себе ([`crate::app_updates`]), ссылка ведёт прямо на файл выпуска
+//! GitHub ([`crate::app_releases`]). Файл выпуска узнаётся по имени — тому
 //! же, что получает человек с сервера ([`download_name`]).
 
 use std::{collections::HashMap, time::Duration};
@@ -41,11 +41,11 @@ pub const LINK_TTL: Duration = Duration::from_secs(15 * 60);
 
 /// Платформа на сайте: имя в адресе, платформа и архитектура выпуска (как у плагина обновлений),
 /// система и её минимальная версия.
-struct Platform {
-    slug: &'static str,
-    target: &'static str,
-    arch: &'static str,
-    os: &'static str,
+pub(crate) struct Platform {
+    pub slug: &'static str,
+    pub target: &'static str,
+    pub arch: &'static str,
+    pub os: &'static str,
     /// macOS — `deploymentTarget` в apps/apple/project.yml, у выпусков до 0.2.0 — [`MAC_OLD_MIN_OS`];
     /// Windows — `TargetPlatformMinVersion` в apps/windows/App/App.csproj
     min_os: &'static str,
@@ -59,7 +59,7 @@ const MAC_MIN_OS: &str = "15";
 /// Приложения на Tauri, выпуски до 0.2.0
 const MAC_OLD_MIN_OS: &str = "13";
 
-const PLATFORMS: [Platform; 5] = [
+pub(crate) const PLATFORMS: [Platform; 5] = [
     Platform {
         slug: "mac",
         target: "darwin",
@@ -173,16 +173,25 @@ fn min_os(p: &Platform, version: &Version) -> &'static str {
     }
 }
 
-/// Самый новый файл платформы в выпусках GitHub; `assets` — от нового к старому.
-fn github_installer(p: &Platform, assets: &[Asset]) -> Option<Installer> {
-    let a = assets.iter().find(|a| {
+/// Самый новый установщик платформы в выпусках GitHub; `assets` — от нового к старому.
+pub(crate) fn github_file<'a>(p: &Platform, assets: &'a [Asset]) -> Option<&'a Asset> {
+    assets.iter().find(|a| {
         let known = p.ext.is_some()
             || a.name.rsplit_once('.').is_some_and(|(_, ext)| match p.os {
                 "windows" => ext == "exe" || ext == "msi",
                 _ => ext == "dmg",
             });
         known && a.name == download_name(p, &a.version, &a.name)
-    })?;
+    })
+}
+
+/// Архив обновления Mac: `DalyWave-0.3.1.app.tar.gz`, `DalyWave-0.3.1-Intel.app.tar.gz`.
+pub(crate) fn mac_archive_name(p: &Platform, version: &Version) -> String {
+    format!("DalyWave-{version}{}.app.tar.gz", p.suffix)
+}
+
+fn github_installer(p: &Platform, assets: &[Asset]) -> Option<Installer> {
+    let a = github_file(p, assets)?;
     Some(Installer {
         version: a.version.clone(),
         file: File::Github {

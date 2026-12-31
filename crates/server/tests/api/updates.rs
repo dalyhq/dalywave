@@ -577,3 +577,238 @@ async fn github_is_optional(db: PgPool) {
     assert_eq!(res.body["apps"][0]["url"], "/api/downloads/mac/latest");
     assert_eq!(hits.load(Ordering::SeqCst), 1);
 }
+
+/// GitHub с настоящими файлами: `(тег, файлы)`; сумма — от `honest`, отдаётся — `body`.
+struct File {
+    name: String,
+    body: Vec<u8>,
+    honest: Vec<u8>,
+}
+
+fn file(name: &str, body: &str) -> File {
+    File {
+        name: name.into(),
+        body: body.into(),
+        honest: body.into(),
+    }
+}
+
+/// Полный выпуск: Mac, Windows и Android, с подписями.
+fn full(v: &str) -> (String, Vec<File>) {
+    let files = vec![
+        file(&format!("DalyWave-{v}.app.tar.gz"), &format!("архив {v}")),
+        file(&format!("DalyWave-{v}.app.tar.gz.sig"), &format!("{SIG}\n")),
+        file(&format!("DalyWave-{v}.dmg"), &format!("образ {v}")),
+        file(&format!("DalyWave-{v}-Setup.exe"), &format!("MZ {v}")),
+        file(&format!("DalyWave-{v}-Setup.exe.sig"), SIG),
+        file(&format!("DalyWave-{v}.apk"), &format!("apk {v}")),
+    ];
+    (v.into(), files)
+}
+
+async fn github_with(releases: Vec<(String, Vec<File>)>) -> AppsConfig {
+    use sha2::{Digest, Sha256};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let api_url = format!("http://{}", listener.local_addr().unwrap());
+    let mut app = Router::new();
+    let mut list = vec![];
+    for (v, files) in releases {
+        let mut assets = vec![];
+        for f in files {
+            let path = format!("/files/v{v}/{}", f.name);
+            assets.push(json!({
+                "name": f.name, "size": f.honest.len(), "state": "uploaded",
+                "digest": format!("sha256:{}", hex::encode(Sha256::digest(&f.honest))),
+                "browser_download_url": format!("{api_url}{path}"),
+            }));
+            app = app.route(&path, get(move || async move { f.body }));
+        }
+        list.push(json!({
+            "tag_name": format!("v{v}"), "published_at": "2026-12-31T10:00:00Z", "assets": assets,
+            "body": format!("## What's new\n\n- **Новое** в {v}\n\n## Install the server\n\ndocker"),
+        }));
+    }
+    let app = app.route(
+        "/repos/dalyhq/dalywave/releases",
+        get(move || async move { Json(list) }),
+    );
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    AppsConfig {
+        api_url,
+        ..AppsConfig::default()
+    }
+}
+
+/// Домашний сервер без R2: файлы — в своей папке. Новый вызов с той же базой — перезапуск сервера.
+async fn home(db: &PgPool, dir: &std::path::Path, apps: AppsConfig) -> TestApp {
+    let path = dir.to_owned();
+    TestApp::with(db.clone(), |c| {
+        c.release_token = Some(TOKEN.into());
+        c.storage.kind = dalywave_server::config::StorageKind::Fs;
+        c.storage.path = path;
+        c.apps = apps;
+    })
+    .await
+}
+
+/// Скачать по ссылке из ответа — так же, как приложение.
+async fn fetch(app: &TestApp, url: &str) -> String {
+    let path = &url[url.find("/api/files/").expect(url)..];
+    let res = app.get(path, &Auth::None).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.text);
+    res.text
+}
+
+async fn stored(app: &TestApp) -> Vec<String> {
+    sqlx::query_scalar("SELECT target || ' ' || version FROM app_releases ORDER BY 1")
+        .fetch_all(&app.state.db)
+        .await
+        .unwrap()
+}
+
+/// Дождаться, пока сервер заберёт файл в фоне.
+async fn taken(app: &TestApp, what: &str) {
+    for _ in 0..500 {
+        if stored(app).await.iter().any(|s| s == what) {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("{what} не забран: {:?}", stored(app).await);
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn github_release_reaches_installed_apps(db: PgPool) {
+    let dir = tempfile::tempdir().unwrap();
+    let apps = github_with(vec![full("0.3.1"), full("0.3.0")]).await;
+    let app = home(&db, dir.path(), apps).await;
+
+    // Первому — ссылка на GitHub, тем временем сервер забирает файл
+    let mac = "/api/updates/darwin/aarch64/0.2.0";
+    let res = app.get(mac, &Auth::None).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.text);
+    assert_eq!(res.headers["cache-control"], "no-store");
+    assert_eq!(res.body["version"], "0.3.1");
+    assert_eq!(res.body["notes"], "- Новое в 0.3.1");
+    assert_eq!(res.body["signature"], SIG);
+    let url = res.body["url"].as_str().unwrap();
+    assert!(
+        url.ends_with("/files/v0.3.1/DalyWave-0.3.1.app.tar.gz"),
+        "{url}"
+    );
+
+    // Дальше — со своего сервера, в том же виде
+    taken(&app, "darwin 0.3.1").await;
+    let res = app.get(mac, &Auth::None).await;
+    assert_eq!(res.body["version"], "0.3.1");
+    assert_eq!(res.body["notes"], "- Новое в 0.3.1");
+    assert_eq!(res.body["signature"], SIG);
+    assert_eq!(
+        fetch(&app, res.body["url"].as_str().unwrap()).await,
+        "архив 0.3.1"
+    );
+    let res = app
+        .get("/api/updates/darwin/aarch64/0.3.1", &Auth::None)
+        .await;
+    assert_eq!(res.status, StatusCode::NO_CONTENT);
+
+    // Установщик для людей пришёл вместе с обновлением
+    let me = app.listener("fan").await;
+    let res = app.get("/api/downloads/mac/latest", &me).await;
+    assert_eq!(fetch(&app, &res.location()).await, "образ 0.3.1");
+
+    // Обход берёт только то, чем здесь пользуются
+    dalywave_server::app_updates::round(&app.state)
+        .await
+        .unwrap();
+    assert_eq!(stored(&app).await, ["darwin 0.3.1"]);
+    app.get("/api/updates/windows/x86_64/0.2.0", &Auth::None)
+        .await;
+    taken(&app, "windows 0.3.1").await;
+    app.get("/api/updates/android/universal/0.3.0", &Auth::None)
+        .await;
+    taken(&app, "android 0.3.1").await;
+
+    // Вышла 0.4.0: приходит сама, прежняя уходит вместе с файлами
+    let app = home(
+        &db,
+        dir.path(),
+        github_with(vec![full("0.4.0"), full("0.3.1")]).await,
+    )
+    .await;
+    dalywave_server::app_updates::round(&app.state)
+        .await
+        .unwrap();
+    assert_eq!(
+        stored(&app).await,
+        ["android 0.4.0", "darwin 0.4.0", "windows 0.4.0"]
+    );
+    let left = |v: &str| {
+        dir.path()
+            .join(format!("releases/darwin/aarch64/{v}"))
+            .exists()
+    };
+    assert!(left("0.4.0") && !left("0.3.1"));
+    let res = app
+        .get("/api/updates/windows/x86_64/0.2.0", &Auth::None)
+        .await;
+    assert_eq!(
+        fetch(&app, res.body["url"].as_str().unwrap()).await,
+        "MZ 0.4.0"
+    );
+
+    // 0.4.0 отозвали: сервер её больше не раздаёт
+    let app = home(&db, dir.path(), github_with(vec![full("0.3.1")]).await).await;
+    dalywave_server::app_updates::round(&app.state)
+        .await
+        .unwrap();
+    assert_eq!(
+        stored(&app).await,
+        ["android 0.3.1", "darwin 0.3.1", "windows 0.3.1"]
+    );
+}
+
+#[sqlx::test(migrator = "dalywave_server::MIGRATOR")]
+async fn broken_github_files_are_not_kept(db: PgPool) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut bad = full("0.3.1");
+    // Архив Mac испорчен по дороге, у Windows нет подписи
+    bad.1[0].body = "архив 0.3.X".into();
+    bad.1.retain(|f| f.name != "DalyWave-0.3.1-Setup.exe.sig");
+    let app = home(&db, dir.path(), github_with(vec![bad]).await).await;
+    let res = app
+        .get("/api/updates/windows/x86_64/0.2.0", &Auth::None)
+        .await;
+    assert_eq!(res.status, StatusCode::NO_CONTENT);
+    for _ in 0..3 {
+        let res = app
+            .get("/api/updates/darwin/aarch64/0.2.0", &Auth::None)
+            .await;
+        assert_eq!(res.status, StatusCode::OK, "{}", res.text);
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert!(stored(&app).await.is_empty());
+    assert!(!dir.path().join("releases").exists());
+
+    // GitHub молчит — взятое раньше остаётся
+    let app = home(&db, dir.path(), github_with(vec![full("0.3.1")]).await).await;
+    app.get("/api/updates/darwin/aarch64/0.2.0", &Auth::None)
+        .await;
+    taken(&app, "darwin 0.3.1").await;
+    let app = home(&db, dir.path(), github(true).await.0).await;
+    dalywave_server::app_updates::round(&app.state)
+        .await
+        .unwrap();
+    assert_eq!(stored(&app).await, ["darwin 0.3.1"]);
+
+    // Своя сборка той же или новой версии важнее
+    publish(&app, "0.3.2", "DalyWave.app.tar.gz").await;
+    let app = home(&db, dir.path(), github_with(vec![full("0.3.1")]).await).await;
+    dalywave_server::app_updates::round(&app.state)
+        .await
+        .unwrap();
+    let res = app
+        .get("/api/updates/darwin/aarch64/0.2.0", &Auth::None)
+        .await;
+    assert_eq!(res.body["version"], "0.3.2");
+}

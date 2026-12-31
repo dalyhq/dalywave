@@ -4,7 +4,10 @@
 //! проверка идёт и до входа. 204 — версия последняя, 200 — JSON в формате плагина Tauri с
 //! подписанной ссылкой на файл в хранилище и подписью из `.sig`.
 //!
-//! Выпуск регистрирует конвейер сборки (`make release-mac`, CI) токеном `DALYWAVE_RELEASE_TOKEN`:
+//! Обычный путь выпуска — GitHub: сервер сам забирает приложения из выпуска проекта и раздаёт своим
+//! ([`crate::app_updates`]). Выложить прямо на сервер тоже можно, для своих сборок.
+//!
+//! Такой выпуск регистрирует `apps/shell/scripts/release.ts` токеном `DALYWAVE_RELEASE_TOKEN`:
 //! берёт ссылку на загрузку файла прямо в хранилище (`POST /api/releases/uploads`), кладёт файл и
 //! регистрирует выпуск (`POST /api/releases`). Ключ R2 конвейеру не нужен, а файл в сотни мегабайт
 //! не идёт через сервер и прокси Cloudflare.
@@ -33,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::{
-    auth,
+    app_updates, auth,
     crypto::secrets_match,
     error::{AppError, AppResult, bad},
     extract::{Json, Path},
@@ -79,7 +82,7 @@ pub struct UpdateManifest {
     /// Что нового
     pub notes: Option<String>,
     pub pub_date: DateTime<Utc>,
-    /// Подписанная ссылка на файл обновления, живёт 6 часов
+    /// Подписанная ссылка на файл обновления, живёт 6 часов; пока сервер его не забрал — файл выпуска GitHub
     pub url: String,
     /// Содержимое `.sig` из сборки: плагин проверяет файл ключом из `tauri.conf.json`
     pub signature: String,
@@ -275,6 +278,19 @@ pub async fn check(
         .into_iter()
         .filter_map(|r| Version::parse(&r.version).ok().map(|v| (v, r)))
         .max_by(|a, b| a.0.cmp(&b.0));
+    // На GitHub новее — забираем к себе, а этому человеку сразу даём ссылку на сам выпуск
+    let known = latest.as_ref().map_or(&current, |(v, _)| v.max(&current));
+    if let Some(fresh) = app_updates::newer(&st, &target, &arch, known).await {
+        let body = UpdateManifest {
+            version: fresh.update.version.to_string(),
+            notes: fresh.update.notes.as_deref().map(str::to_owned),
+            pub_date: fresh.update.published_at,
+            url: fresh.update.url.clone(),
+            signature: fresh.signature.clone(),
+        };
+        app_updates::take_soon(&st, fresh);
+        return Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response());
+    }
     let Some((version, release)) = latest.filter(|(v, _)| *v > current) else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
@@ -399,6 +415,7 @@ pub async fn register(
          SET storage_key = EXCLUDED.storage_key, size_bytes = EXCLUDED.size_bytes,
              signature = EXCLUDED.signature, notes = EXCLUDED.notes,
              installer_key = EXCLUDED.installer_key, installer_size = EXCLUDED.installer_size,
+             source = 'server',
              published_at = now()
          RETURNING published_at",
         req.target,

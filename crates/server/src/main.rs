@@ -1,7 +1,7 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::Context;
-use dalywave_server::{AppState, Config, boot, dalyhub, friends, problems, realtime};
+use dalywave_server::{AppState, Config, app_updates, boot, dalyhub, friends, problems, realtime};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -100,6 +100,8 @@ async fn main() -> anyhow::Result<()> {
     // Общие друзья: кто на связи, узнаёт о новом запросе, не открывая страницы
     friends::spawn_rounds(state.clone());
     problems::spawn(state.clone());
+    // Новые версии приложений — с GitHub к себе, оттуда — своим
+    app_updates::spawn(state.clone());
     // Очередь к DalyHub и перемены для него; без подключения ждёт
     dalyhub::spawn(state.clone());
 

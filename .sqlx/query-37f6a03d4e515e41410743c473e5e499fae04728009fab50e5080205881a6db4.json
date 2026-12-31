@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app_releases\n             (target, arch, version, storage_key, size_bytes, signature, notes, installer_key, installer_size, published_at, source)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'github')\n         ON CONFLICT (target, arch, version) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "37f6a03d4e515e41410743c473e5e499fae04728009fab50e5080205881a6db4"
+}

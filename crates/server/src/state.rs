@@ -49,6 +49,8 @@ pub struct AppState {
     pub friends: Arc<crate::friends::Circle>,
     /// Приложения из выпусков GitHub
     pub app_releases: Arc<crate::app_releases::AppReleases>,
+    /// Что из них сервер сейчас забирает к себе
+    pub app_updates: Arc<crate::app_updates::Work>,
     /// Одноразовые адреса, с которых приложения открывают браузер
     pub tickets: Arc<crate::routes::browser::Tickets>,
 }
@@ -79,6 +81,7 @@ impl AppState {
             friends: Arc::default(),
             tickets: Arc::default(),
             app_releases: Arc::new(crate::app_releases::AppReleases::new(config.apps.clone())?),
+            app_updates: Arc::new(crate::app_updates::Work::new()?),
             lrclib: Arc::new(lrclib),
             deezer: Arc::new(deezer),
             storage: Arc::new(storage),
