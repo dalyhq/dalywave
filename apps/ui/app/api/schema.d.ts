@@ -10606,7 +10606,7 @@ export interface components {
             pub_date: string;
             /** @description Содержимое `.sig` из сборки: плагин проверяет файл ключом из `tauri.conf.json` */
             signature: string;
-            /** @description Подписанная ссылка на файл обновления, живёт 6 часов */
+            /** @description Подписанная ссылка на файл обновления, живёт 6 часов; пока сервер его не забрал — файл выпуска GitHub */
             url: string;
             /** @description SemVer новой версии */
             version: string;

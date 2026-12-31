@@ -43,6 +43,7 @@ object Debug {
             }
             "settings" -> { r.player = false; r.stack().let { it.removeRange(1, it.size) }; r.go(Route.Settings(SettingsPage.entries.find { it.name == rest })) }
             "theme" -> Prefs.theme = ThemeChoice.valueOf(rest)
+            "update" -> app.updates.force()
             "locale" -> Words.choice = rest.ifEmpty { null }
             // Вход без окна браузера: адрес уходит в журнал, ответ возвращают ссылкой dalywave://auth
             "nobrowser" -> app.browse = { Log.i("DW_URL", it) }

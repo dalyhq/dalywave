@@ -24,6 +24,7 @@ import rest.daly.wave.api.*
 import rest.daly.wave.core.Core
 import rest.daly.wave.core.CoreError
 import rest.daly.wave.core.query
+import rest.daly.wave.system.AppUpdate
 import rest.daly.wave.system.Crashes
 import rest.daly.wave.ui.WaveEngine
 import java.net.URI
@@ -77,6 +78,7 @@ class AppModel(context: Context, config: JsonObject, ask: (String, JsonElement) 
     val hook = Hook(this)
     val motion = Motion(core, this)
     val router = Router()
+    val updates = AppUpdate(context.applicationContext ?: context, this)
     /** События сервера для открытых экранов: они сами решают, перечитать ли себя. */
     val live = MutableSharedFlow<ServerEvent>(extraBufferCapacity = 64)
 

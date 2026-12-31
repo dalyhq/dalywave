@@ -37,9 +37,9 @@ class MainActivity : ComponentActivity() {
 
     /** Ядро могло ещё не подняться: ссылка подождёт его. */
     private fun ready(f: () -> Unit) = lifecycleScope.launch { while (!booted) delay(30); f() }
-    override fun onStart() { super.onStart(); Words.refresh(); ready { app.browse = ::browse; app.core.signal("visible", element(true)); Push.ask = { permission.launch(it) }; Push.refresh() } }
+    override fun onStart() { super.onStart(); Words.refresh(); ready { app.browse = ::browse; app.core.signal("visible", element(true)); Push.ask = { permission.launch(it) }; Push.refresh(); app.updates.confirm = { i -> runCatching { startActivity(i) } }; app.updates.shown(true) } }
     override fun onResume() { super.onResume(); if (booted) app.returned() }
-    override fun onStop() { super.onStop(); if (booted) app.core.signal("visible", element(false)) }
+    override fun onStop() { super.onStop(); if (booted) { app.core.signal("visible", element(false)); app.updates.shown(false) } }
     override fun onUserInteraction() { if (booted) app.core.signal("touched") }
 
     private fun handle(i: Intent) {

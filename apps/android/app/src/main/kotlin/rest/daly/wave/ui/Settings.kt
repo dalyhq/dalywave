@@ -50,6 +50,7 @@ import rest.daly.wave.BuildConfig
 import rest.daly.wave.api.*
 import rest.daly.wave.app.*
 import rest.daly.wave.core.*
+import rest.daly.wave.system.AppUpdate
 import rest.daly.wave.system.Push
 
 // Настройки: короткий список, подробности — на своих страницах.
@@ -85,7 +86,25 @@ private fun LazyListScope.caption(key: String) = item { Caption(t(key), Modifier
     SettingsPage.about -> About()
 }
 
+/** Вышла новая версия: одна строка, и весь ход — в ней же. */
+@Composable private fun UpdateRow() {
+    val u = app.updates
+    val v = u.found?.version ?: return
+    val key = "components.shell.AppUpdateRow."
+    val note = when (u.stage) {
+        AppUpdate.Stage.Idle -> null
+        AppUpdate.Stage.Loading -> "${t(key + "downloading", "version" to v)} · ${u.percent} %"
+        AppUpdate.Stage.Installing -> t(key + "installing")
+        AppUpdate.Stage.Closed -> t(key + "allow")
+        AppUpdate.Stage.Failed -> t(key + "installFailed")
+        AppUpdate.Stage.Full -> t(key + "noSpace")
+    }
+    val busy = u.stage == AppUpdate.Stage.Loading || u.stage == AppUpdate.Stage.Installing
+    Row(t(key + if (u.ready) "ready" else "available", "version" to v), if (busy) null else t(key + "update"), Ph.ArrowCircleDown, note, onClick = if (busy) null else u::run)
+}
+
 @Composable private fun Index() = Page(t("pages.settings.title")) {
+    item { UpdateRow() }
     fun page(key: String, icon: Ph, p: SettingsPage) = item(key) { Row(t(key), icon = icon) { app.router.go(Route.Settings(p)) } }
     item {
         Row(Modifier.fillMaxWidth().padding(horizontal = pad, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
@@ -483,6 +502,7 @@ private val TvCodeLook = VisualTransformation { s ->
 @Composable private fun About() = Page(t("pages.settings.about")) {
     item {
         Row(t("pages.settings.version"), BuildConfig.VERSION_NAME)
+        UpdateRow()
         Row(t("pages.settings.server"), host(app.server.url))
         app.config?.let { Row("${it.name} · ${t("pages.settings.version").lowercase()}", it.version) }
         Row(t("pages.server.change")) { app.leaveServer() }

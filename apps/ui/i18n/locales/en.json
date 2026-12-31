@@ -1943,7 +1943,12 @@
         "failed": "Couldn't check for updates",
         "onQuit": "Or it installs when you quit DalyWave",
         "restart": "Restart",
-        "check": "Check"
+        "check": "Check",
+        "available": "Version {version} is out",
+        "update": "Update",
+        "allow": "Allow DalyWave to install apps, then come back here",
+        "installFailed": "Couldn't update. Try again",
+        "noSpace": "Not enough space for the update"
       },
       "DesktopApps": {
         "macReq": "Apple silicon, macOS {v} or later",
@@ -2914,7 +2919,7 @@
         "history": {
           "title": "Release history",
           "empty": "No releases yet",
-          "emptyText": "They are published by the release pipeline with DALYWAVE_RELEASE_TOKEN",
+          "emptyText": "Apps from GitHub appear here once the server fetches them",
           "version": "Version",
           "target": "For",
           "size": "Size",
